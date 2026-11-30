@@ -65,6 +65,19 @@ function atualizarTudo() {
   if (document.getElementById("dashboard").classList.contains("ativa")) atualizarGraficos();
 }
 
+function esconderLoader() {
+  const l = document.getElementById("loader");
+  if (!l || l.dataset.fim) return;
+  l.dataset.fim = "1";
+  l.classList.add("saindo");
+  setTimeout(() => { l.style.display = "none"; }, 600);
+}
+
+/* Failsafe: nada pode deixar o loader preso para sempre */
+setTimeout(esconderLoader, 6000);
+window.addEventListener("error", () => setTimeout(esconderLoader, 300));
+window.addEventListener("unhandledrejection", () => setTimeout(esconderLoader, 300));
+
 async function iniciarApp() {
   aplicarTema(temaAtual());
   document.getElementById("formVentaNueva").innerHTML = camposVentaHtml("nueva");
@@ -84,10 +97,16 @@ async function iniciarApp() {
     toast("O navegador bloqueou o armazenamento local. Os dados não serão salvos.", "error");
   }
 
-  atualizarSelectsGlobales();
-  limpiarFormularioVenta("nueva");
-  atualizarTudo();
-  document.getElementById("loader").style.display = "none";
+  try {
+    atualizarSelectsGlobales();
+    limpiarFormularioVenta("nueva");
+    atualizarTudo();
+  } catch (e) {
+    console.error(e);
+    toast("Erro ao montar a tela. Veja o console.", "error");
+  } finally {
+    esconderLoader();
+  }
 
   /* Alterações feitas em outra aba: recarrega para não sobrescrever dados */
   Store.escutarAlteracoesExternas(async () => {
@@ -100,4 +119,4 @@ window.addEventListener("resize", () => {
   if (window.innerWidth > 900) fecharMenu();
 });
 
-iniciarApp();
+iniciarApp().catch((e) => { console.error(e); esconderLoader(); });
