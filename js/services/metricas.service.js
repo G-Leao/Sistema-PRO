@@ -61,7 +61,7 @@ const ServicioMetricas = {
       numVentas,
       ticketMedio,
       totalUnidades,
-      numVendedores: State.vendedores.length,
+      numVendedores: State.vendedores.filter((v) => v.arquivado !== true).length,
       masVendido: masVendido && masVendido.unidades > 0 ? masVendido : null,
       mejorVendedor: mejor && mejor.total > 0 ? mejor : null,
     };
@@ -235,11 +235,56 @@ const ServicioMetricas = {
     };
   },
 
-  /* Ranking completo da equipe (inclui quem ainda não vendeu) */
+  /* Ranking completo da equipe ativa (inclui quem ainda não
+     vendeu; arquivados ficam fora do pódio/lista principal) */
   rankingEquipe(lista) {
     const validas = this.validas(lista);
     return State.vendedores
+      .filter((vendedor) => vendedor.arquivado !== true)
       .map((vendedor) => ({ vendedor, ...this.resumenVendedor(vendedor, validas) }))
       .sort((a, b) => b.total - a.total || a.vendedor.nombre.localeCompare(b.vendedor.nombre, "pt"));
+  },
+
+  /* Comissão acumulada por vendedor num período (datas
+     "AAAA-MM-DD" inclusivas; null = sem limite). Só vendas
+     válidas contam. Vendedores arquivados entram na lista
+     (marcados) quando venderam no período — é o relatório de
+     pagamento de comissão, não o ranking da equipe ativa. */
+  comissoesPorPeriodo(desde, hasta, lista) {
+    const validas = this.validas(lista).filter((v) => {
+      const dia = Utils.claveDia(v.fecha);
+      if (desde && dia < desde) return false;
+      if (hasta && dia > hasta) return false;
+      return true;
+    });
+    const linhas = State.vendedores
+      .map((vendedor) => {
+        const nome = String(vendedor.nombre || "").trim().toLowerCase();
+        const suyas = validas.filter(
+          (v) =>
+            v.vendedorId === vendedor.id ||
+            (!v.vendedorId && String(v.vendedorNombre || "").trim().toLowerCase() === nome),
+        );
+        const total = Utils.redondear(suyas.reduce((soma, v) => soma + v.valorFinal, 0));
+        const comisionPct = vendedor.comision || 0;
+        return {
+          vendedor,
+          arquivado: vendedor.arquivado === true,
+          total,
+          num: suyas.length,
+          comisionPct,
+          comision: Utils.redondear(total * (comisionPct / 100)),
+        };
+      })
+      .filter((linha) => !linha.arquivado || linha.num > 0)
+      .sort((a, b) => b.comision - a.comision || b.total - a.total || a.vendedor.nombre.localeCompare(b.vendedor.nombre, "pt"));
+    return {
+      desde: desde || null,
+      hasta: hasta || null,
+      linhas,
+      totalVendido: Utils.redondear(linhas.reduce((soma, l) => soma + l.total, 0)),
+      totalComissao: Utils.redondear(linhas.reduce((soma, l) => soma + l.comision, 0)),
+      numVendas: linhas.reduce((soma, l) => soma + l.num, 0),
+    };
   },
 };

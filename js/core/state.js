@@ -49,6 +49,8 @@ function _productoDesdeString(nombre) {
     stockMin: 0,
     activo: true,
     imagen: "",
+    arquivado: false,
+    arquivadoEm: null,
   };
 }
 
@@ -77,13 +79,17 @@ function _normalizarProductos(lista) {
         stockMin: Math.max(0, Utils.parsearNumero(p.stockMin) || 0),
         activo: p.activo === undefined ? true : !!p.activo,
         imagen: String(p.imagen || "").trim(),
+        /* Exclusão lógica (soft delete): dados antigos sem a flag
+           continuam válidos e são tratados como não arquivados. */
+        arquivado: !!p.arquivado,
+        arquivadoEm: p.arquivadoEm || null,
       };
     })
     .filter(Boolean);
 }
 
 function _vendedorDesdeString(nombre) {
-  return { id: Utils.id(), nombre: String(nombre), foto: "", cargo: "", metaMensual: 0, comision: 0 };
+  return { id: Utils.id(), nombre: String(nombre), foto: "", cargo: "", metaMensual: 0, comision: 0, arquivado: false, arquivadoEm: null };
 }
 
 function _normalizarVendedores(lista) {
@@ -102,6 +108,8 @@ function _normalizarVendedores(lista) {
         cargo: String(v.cargo || "").trim(),
         metaMensual: Utils.redondear(Utils.parsearNumero(v.metaMensual) || 0),
         comision: Math.min(100, Math.max(0, Utils.parsearNumero(v.comision) || 0)),
+        arquivado: !!v.arquivado,
+        arquivadoEm: v.arquivadoEm || null,
       };
     })
     .filter(Boolean);

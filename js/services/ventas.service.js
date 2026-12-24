@@ -22,7 +22,8 @@ const ServicioVentas = {
     };
   },
 
-  /* opcoes.permitirInativoId: produto inativo já vinculado à venda editada */
+  /* opcoes.permitirInativoId: produto inativo/arquivado já vinculado
+     à venda editada; opcoes.permitirVendedorArquivadoId: idem vendedor */
   validar(datos, opcoes) {
     if (!datos) return "Dados inválidos.";
     const producto = State.productos.find((p) => p.id === datos.productoId);
@@ -30,8 +31,14 @@ const ServicioVentas = {
     if (producto.activo === false && !(opcoes && opcoes.permitirInativoId === producto.id)) {
       return "O produto selecionado está inativo.";
     }
+    if (producto.arquivado === true && !(opcoes && opcoes.permitirInativoId === producto.id)) {
+      return "O produto selecionado está arquivado.";
+    }
     const vendedor = State.vendedores.find((v) => v.id === datos.vendedorId);
     if (!vendedor) return "Selecione um vendedor válido.";
+    if (vendedor.arquivado === true && !(opcoes && opcoes.permitirVendedorArquivadoId === vendedor.id)) {
+      return "O vendedor selecionado está arquivado.";
+    }
     const cantidad = Utils.parsearNumero(datos.cantidad);
     if (!(cantidad > 0)) return "A quantidade deve ser maior que zero.";
     if (cantidad > LIMITES.quantidadeMax) return "A quantidade informada é grande demais.";
@@ -66,6 +73,56 @@ const ServicioVentas = {
     const p = State.productos.find((x) => x.id === productoId);
     if (!p || p.stock === null) return;
     p.stock = Utils.redondear(p.stock - delta);
+  },
+
+  /* Margem da venda em relação ao custo cadastrado do produto.
+     Devolve null quando não dá para calcular (produto sem custo
+     informado ou dados incompletos). margem negativa = valor
+     final (já com desconto) abaixo do custo total. */
+  margemVenda(datos) {
+    if (!datos) return null;
+    const producto = State.productos.find((p) => p.id === datos.productoId);
+    if (!producto || !(producto.precioCosto > 0)) return null;
+    const calc = this.calcular(datos);
+    if (!(calc.cantidad > 0)) return null;
+    const custoTotal = Utils.redondear(calc.cantidad * producto.precioCosto);
+    const margem = Utils.redondear(calc.valorFinal - custoTotal);
+    return {
+      produtoNome: producto.nombre,
+      custoUnitario: producto.precioCosto,
+      custoTotal,
+      valorFinal: calc.valorFinal,
+      margem,
+      negativa: margem < 0,
+    };
+  },
+
+  /* Dados formatados do recibo imprimível de uma venda.
+     Função pura: a UI só renderiza e chama window.print(). */
+  recibo(venta) {
+    if (!venta) return null;
+    const bruto = Utils.redondear((venta.cantidad || 0) * (venta.valorUnitario || 0));
+    return {
+      titulo: "Pro Vendas",
+      subtitulo: "Recibo de venda",
+      data: Utils.fmtFechaHora(venta.fecha),
+      situacao: venta.estado === "anulada" ? "ANULADA" : null,
+      linhas: [
+        ["Produto", String(venta.productoNombre || "Produto")],
+        [
+          "Quantidade × valor unitário",
+          `${Utils.numero(venta.cantidad, 3)} × ${Utils.moneda(venta.valorUnitario)}`,
+        ],
+        ["Subtotal", Utils.moneda(bruto)],
+        ["Desconto", venta.descuento > 0 ? "− " + Utils.moneda(venta.descuento) : Utils.moneda(0)],
+        ["Forma de pagamento", String(venta.pagamento || "Outros")],
+        ["Vendedor", String(venta.vendedorNombre || "Vendedor")],
+      ],
+      observacoes: venta.observacion ? String(venta.observacion) : null,
+      totalRotulo: "Valor final",
+      total: Utils.moneda(venta.valorFinal),
+      rodape: "Documento sem valor fiscal. Obrigado pela compra!",
+    };
   },
 
   async registrar(datos) {
@@ -105,7 +162,10 @@ const ServicioVentas = {
   async actualizar(id, datos) {
     const vieja0 = State.ventas.find((v) => v.id === id);
     if (!vieja0) return Resultado.erro("nao_encontrado", "Venda não encontrada.");
-    const error = this.validar(datos, { permitirInativoId: vieja0.productoId });
+    const error = this.validar(datos, {
+      permitirInativoId: vieja0.productoId,
+      permitirVendedorArquivadoId: vieja0.vendedorId,
+    });
     if (error) return Resultado.erro("validacao", error);
     const calc = this.calcular(datos);
     return State.executar(

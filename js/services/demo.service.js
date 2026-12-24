@@ -31,7 +31,7 @@ const ServicoDemo = {
       ["demo-prod-8", "Fone bluetooth intra", "FON-008", "Eletrônicos", "SomMax", 68, 149.9, 41, 8],
     ].map(([id, nombre, sku, categoria, marca, precioCosto, precioVenta, stock, stockMin]) => ({
       id, nombre, sku, categoria, marca, precioCosto, precioVenta, stock, stockMin,
-      activo: true, imagen: "", demo: true,
+      activo: true, imagen: "", arquivado: false, arquivadoEm: null, demo: true,
     }));
 
     const vendedores = [
@@ -40,7 +40,7 @@ const ServicoDemo = {
       ["demo-vend-3", "Carla Mendes", "Vendedora", 22000, 4.5],
       ["demo-vend-4", "Diego Santos", "Vendedor júnior", 15000, 3],
     ].map(([id, nombre, cargo, metaMensual, comision]) => ({
-      id, nombre, foto: "", cargo, metaMensual, comision, demo: true,
+      id, nombre, foto: "", cargo, metaMensual, comision, arquivado: false, arquivadoEm: null, demo: true,
     }));
 
     /* Vendas determinísticas espalhadas pelos últimos 21 dias
