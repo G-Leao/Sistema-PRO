@@ -144,6 +144,10 @@ main { padding: 24px 28px 48px; width: 100%; max-width: 1400px; margin: 0 auto; 
 .nav-item.ativo { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .sidebar-footer { margin-top: auto; padding: 10px; }
 .storage-note { font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 12px; }
+.backup-box { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding: 12px 0; margin-bottom: 2px; }
+.backup-titulo { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.backup-btn { width: 100%; }
+.backup-btn .ico { width: 15px; height: 15px; }
 .backdrop { display: none; position: fixed; inset: 0; background: var(--overlay); z-index: 55; }
 .backdrop.ativo { display: block; }
 

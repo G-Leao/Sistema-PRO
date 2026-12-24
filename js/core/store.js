@@ -112,6 +112,7 @@ const Store = {
     config: "config",
     metaLegada: "meta",
     backup: "pro_backup_pre_v2",
+    backupPreImportacao: "pro_backup_pre_importacao",
     tema: "pro_tema",
   },
 
@@ -186,6 +187,26 @@ const Store = {
       return true;
     } catch (e) {
       this.avisos.push("Não foi possível criar a cópia de segurança antes da migração.");
+      return false;
+    }
+  },
+
+  /* Cópia dos dados atuais ANTES de uma importação de backup substituir
+     tudo. Guarda sempre a mais recente; reversível restaurando cada
+     chave a partir de pro_backup_pre_importacao. Devolve false se não
+     conseguiu gravar (a importação deve ser cancelada nesse caso). */
+  async criarCopiaAntesImportacao() {
+    try {
+      const copia = {};
+      ["vendas", "vendedores", "produtos", "config"].forEach((k) => {
+        copia[k] = this.adaptador.lerBruto(k);
+      });
+      this.adaptador.gravar(this.CHAVES.backupPreImportacao, {
+        criadoEm: new Date().toISOString(),
+        dados: copia,
+      });
+      return true;
+    } catch (e) {
       return false;
     }
   },
