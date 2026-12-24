@@ -190,15 +190,16 @@ const ok = (cond, nome, extra) => { total++; if (!cond) { falhas++; console.log(
   await page.waitForTimeout(200);
   ok(!(await page.evaluate(() => window.__xss)), "nome malicioso não executa script");
   ok((await $("#listaVendedores").innerHTML()).includes("&lt;img"), "nome malicioso escapado");
-  console.log("Exclusão de produto e vendedor");
+  console.log("Arquivamento (soft delete) de produto e vendedor");
   await $(".nav-item[data-tela=vendedores]").click();
   const nVendasAntes = (await ls("vendas")).length;
-  await $(`[data-acao=excluirVendedor][data-id="${joao.id}"]`).click(); await $("#confirmBoton").click();
-  ok((await ls("vendedores")).every((v) => v.id !== joao.id), "exclusão de vendedor");
-  ok((await ls("vendas")).length < nVendasAntes, "vendas do vendedor removidas (comportamento existente)");
+  await $(`[data-acao=arquivarVendedor][data-id="${joao.id}"]`).click(); await $("#confirmBoton").click();
+  ok((await ls("vendedores")).find((v) => v.id === joao.id).arquivado === true, "vendedor arquivado (registro mantido)");
+  ok((await ls("vendas")).length === nVendasAntes, "vendas do vendedor preservadas no histórico");
+  ok((await $("#listaArquivados").innerText()).includes("Arquivado"), "vendedor aparece na seção de arquivados");
   await $(".nav-item[data-tela=produtos]").click();
-  await $(`[data-acao=excluirProduto][data-id="p2"]`).click(); await $("#confirmBoton").click();
-  ok((await ls("produtos")).every((p) => p.id !== "p2"), "exclusão de produto");
+  await $(`[data-acao=arquivarProduto][data-id="p2"]`).click(); await $("#confirmBoton").click();
+  ok((await ls("produtos")).find((p) => p.id === "p2").arquivado === true, "produto arquivado (registro mantido)");
 
   console.log("Persistência: dados corrompidos");
   /* JSON corrompido não é sobrescrito silenciosamente */
