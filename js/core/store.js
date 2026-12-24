@@ -113,6 +113,7 @@ const Store = {
     metaLegada: "meta",
     backup: "pro_backup_pre_v2",
     backupPreImportacao: "pro_backup_pre_importacao",
+    ultimoBackup: "pro_ultimo_backup",
     tema: "pro_tema",
   },
 
@@ -240,5 +241,14 @@ const Store = {
     } catch (e) {
       /* preferência é opcional */
     }
+  },
+
+  /* Data (ISO) do último backup exportado, ou null se nunca houve */
+  ultimoBackup() {
+    const valor = this.preferencia(this.CHAVES.ultimoBackup);
+    return valor && !isNaN(new Date(valor).getTime()) ? valor : null;
+  },
+  registrarUltimoBackup() {
+    this.definirPreferencia(this.CHAVES.ultimoBackup, new Date().toISOString());
   },
 };

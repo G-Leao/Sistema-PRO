@@ -148,6 +148,8 @@ main { padding: 24px 28px 48px; width: 100%; max-width: 1400px; margin: 0 auto; 
 .backup-titulo { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .backup-btn { width: 100%; }
 .backup-btn .ico { width: 15px; height: 15px; }
+.backup-aviso { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.backup-aviso.vencido { color: var(--warning); }
 .backdrop { display: none; position: fixed; inset: 0; background: var(--overlay); z-index: 55; }
 .backdrop.ativo { display: block; }
 

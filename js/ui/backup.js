@@ -5,6 +5,34 @@
    ============================================================ */
 
 const BACKUP_MAX_BYTES = 10 * 1024 * 1024; /* 10 MB */
+const BACKUP_LEMBRETE_DIAS = 7;
+
+/* Aviso discreto na sidebar: nunca bloqueia o uso, só lembra que
+   os dados vivem neste navegador e backup velho é risco. */
+function atualizarAvisoBackup() {
+  const el = document.getElementById("backupAviso");
+  if (!el) return;
+  const temDados = State.ventas.length || State.productos.length || State.vendedores.length;
+  const ultimo = Store.ultimoBackup();
+  el.classList.remove("vencido");
+  if (!ultimo) {
+    el.textContent = temDados
+      ? "Nenhum backup ainda. Exporte para não perder os dados se limpar o navegador."
+      : "Exporte um backup quando tiver dados cadastrados.";
+    if (temDados) el.classList.add("vencido");
+    return;
+  }
+  const dias = Math.floor((Date.now() - new Date(ultimo).getTime()) / 86400000);
+  const data = Utils.fmtFecha(String(ultimo).slice(0, 10));
+  if (dias > BACKUP_LEMBRETE_DIAS) {
+    el.textContent = `Último backup há ${dias} dias (${data}). Vale exportar um novo.`;
+    el.classList.add("vencido");
+  } else if (dias <= 0) {
+    el.textContent = "Último backup: hoje.";
+  } else {
+    el.textContent = `Último backup: ${data}.`;
+  }
+}
 
 function _nomeArquivoBackup(prefixo, extensao) {
   const f = new Date();
@@ -35,6 +63,8 @@ registrarAcoes({
       JSON.stringify(backup, null, 2),
       "application/json",
     );
+    Store.registrarUltimoBackup();
+    atualizarAvisoBackup();
     toast("Backup gerado. Guarde o arquivo em um lugar seguro.", "exito");
   },
 
