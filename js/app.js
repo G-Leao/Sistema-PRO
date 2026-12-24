@@ -48,6 +48,40 @@ registrarAcoes({
   fecharMenu,
 });
 
+/* Atalhos de teclado: N nova venda, / buscar, 1–5 trocar de tela.
+   A regra (quando NÃO disparar) vive em Utils.atalhoAcao. */
+document.addEventListener("keydown", (ev) => {
+  const alvo = ev.target;
+  const editando =
+    alvo &&
+    (alvo.tagName === "INPUT" || alvo.tagName === "SELECT" || alvo.tagName === "TEXTAREA" || alvo.isContentEditable);
+  const acao = Utils.atalhoAcao(ev.key, {
+    editando,
+    modalAberto: !!document.querySelector(".modal-overlay.activo"),
+    comModificador: ev.ctrlKey || ev.metaKey || ev.altKey,
+  });
+  if (!acao) return;
+  ev.preventDefault();
+  if (acao === "nova-venda") {
+    trocarTela("vendas");
+    const campo = document.getElementById("nueva_producto");
+    if (campo) campo.focus();
+  } else if (acao === "buscar") {
+    const atual = document.querySelector(".tela.ativa");
+    const busca =
+      atual && atual.id === "produtos"
+        ? document.getElementById("buscaProducto")
+        : document.getElementById("hisBusca");
+    if (!atual || (atual.id !== "produtos" && atual.id !== "historico")) trocarTela("historico");
+    if (busca) {
+      busca.focus();
+      busca.select();
+    }
+  } else if (acao.startsWith("tela:")) {
+    trocarTela(acao.slice(5));
+  }
+});
+
 function atualizarSelectsGlobales() {
   rellenarSelectsVenta("nueva");
   rellenarSelectsVenta("edit");

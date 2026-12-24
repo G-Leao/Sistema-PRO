@@ -405,6 +405,10 @@ g:hover > .c-bar { opacity: 0.8; }
 .empty-icon { width: 48px; height: 48px; margin: 0 auto 12px; border-radius: 14px; display: grid; place-items: center; background: var(--surface-2); color: var(--muted); }
 .empty-icon .ico { width: 22px; height: 22px; }
 .empty-title { color: var(--text); font-weight: 600; margin-bottom: 2px; }
+.empty-acoes { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+
+/* ===== Navegação inferior (só mobile) ===== */
+.bottom-nav { display: none; }
 
 /* ===== Modais ===== */
 .modal-overlay { position: fixed; inset: 0; z-index: 200; background: var(--overlay); display: none; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(2px); }
@@ -459,6 +463,19 @@ g:hover > .c-bar { opacity: 0.8; }
 }
 
 @media (max-width: 760px) {
+  .bottom-nav {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    background: color-mix(in srgb, var(--bg-sidebar) 94%, transparent);
+    backdrop-filter: blur(8px); border-top: 1px solid var(--border);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  }
+  .bottom-nav-item {
+    flex: 1; flex-direction: column; align-items: center; gap: 3px;
+    padding: 7px 2px; font-size: 11px; text-align: center;
+  }
+  .bottom-nav-item .ico { width: 20px; height: 20px; }
+  main { padding-bottom: 96px; }
+  .toast { bottom: 92px; }
   .tabela-stack thead { display: none; }
   .tabela-stack, .tabela-stack tbody, .tabela-stack tr, .tabela-stack td { display: block; width: 100%; }
   .tabela-stack tbody tr { padding: 12px 14px; border-bottom: 1px solid var(--border); }

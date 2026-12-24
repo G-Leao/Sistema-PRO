@@ -18,7 +18,10 @@ function atualizarVendedores() {
 
   if (!ranking.length) {
     painel.innerHTML = "";
-    lista.innerHTML = estadoVacio("vendedores", "Nenhum vendedor cadastrado", 'Cadastre o primeiro vendedor em "Novo vendedor".');
+    lista.innerHTML = estadoVacio("vendedores", "Nenhum vendedor cadastrado", "Cadastre o primeiro vendedor ou explore com dados de demonstração.", [
+      { rotulo: "Cadastrar primeiro vendedor", acao: "abrirModalVendedor", primario: true },
+      { rotulo: "Carregar demo", acao: "carregarDemo" },
+    ]);
     return;
   }
 
@@ -83,7 +86,7 @@ registrarAcoes({
     set("Nombre", v ? v.nombre : "");
     set("Foto", v ? v.foto : "");
     set("Cargo", v ? v.cargo : "");
-    set("Meta", v && v.metaMensual > 0 ? Utils.numeroParaCampo(v.metaMensual) : "");
+    set("Meta", v && v.metaMensual > 0 ? Utils.moedaParaCampo(v.metaMensual) : "");
     set("Comision", v && v.comision > 0 ? Utils.numeroParaCampo(v.comision) : "");
     abrirModal("modalVendedor");
   },

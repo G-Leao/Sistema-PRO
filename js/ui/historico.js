@@ -106,7 +106,15 @@ function atualizarHistorico() {
     cuerpo.innerHTML = `<tr class="linha-vazia"><td colspan="8">${estadoVacio(
       "historico",
       State.ventas.length ? "Nenhum resultado" : "Nenhuma venda registrada",
-      State.ventas.length ? "Ajuste os filtros para ver outras vendas." : "As vendas registradas aparecerão aqui.",
+      State.ventas.length
+        ? "Ajuste os filtros para ver outras vendas."
+        : "Registre a primeira venda ou explore com dados de demonstração.",
+      State.ventas.length
+        ? [{ rotulo: "Limpar filtros", acao: "limparFiltrosHistorico" }]
+        : [
+            { rotulo: "Registrar primeira venda", acao: "trocarTela", arg: "vendas", primario: true },
+            { rotulo: "Carregar demo", acao: "carregarDemo" },
+          ],
     )}</td></tr>`;
     return;
   }

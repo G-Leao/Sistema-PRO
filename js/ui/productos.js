@@ -83,9 +83,14 @@ function atualizarProductos() {
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "pt"));
 
   if (!State.productos.length) {
-    tbody.innerHTML = `<tr class="linha-vazia"><td colspan="8">${estadoVacio("produtos", "Nenhum produto cadastrado", 'Cadastre o primeiro produto em "Novo produto".')}</td></tr>`;
+    tbody.innerHTML = `<tr class="linha-vazia"><td colspan="8">${estadoVacio("produtos", "Nenhum produto cadastrado", "Cadastre o primeiro produto ou explore com dados de demonstração.", [
+      { rotulo: "Cadastrar primeiro produto", acao: "abrirModalProduto", primario: true },
+      { rotulo: "Carregar demo", acao: "carregarDemo" },
+    ])}</td></tr>`;
   } else if (!filtrados.length) {
-    tbody.innerHTML = `<tr class="linha-vazia"><td colspan="8">${estadoVacio("search", "Nenhum resultado", "Ajuste a pesquisa ou os filtros.")}</td></tr>`;
+    tbody.innerHTML = `<tr class="linha-vazia"><td colspan="8">${estadoVacio("search", "Nenhum resultado", "Ajuste a pesquisa ou os filtros.", [
+      { rotulo: "Limpar filtros", acao: "limparFiltrosProdutos" },
+    ])}</td></tr>`;
   } else {
     tbody.innerHTML = filtrados.map((p) => _linhaProduto(p, vendido[p.id] || 0)).join("");
   }
@@ -120,8 +125,8 @@ registrarAcoes({
     set("Sku", p ? p.sku : "");
     set("Categoria", p ? p.categoria : "");
     set("Marca", p ? p.marca : "");
-    set("PrecioCosto", p && p.precioCosto > 0 ? Utils.numeroParaCampo(p.precioCosto) : "");
-    set("PrecioVenta", p && p.precioVenta > 0 ? Utils.numeroParaCampo(p.precioVenta) : "");
+    set("PrecioCosto", p && p.precioCosto > 0 ? Utils.moedaParaCampo(p.precioCosto) : "");
+    set("PrecioVenta", p && p.precioVenta > 0 ? Utils.moedaParaCampo(p.precioVenta) : "");
     set("Stock", p && p.stock !== null ? p.stock : "");
     set("StockMin", p && p.stockMin > 0 ? p.stockMin : "");
     set("Imagen", p ? p.imagen : "");
@@ -182,4 +187,11 @@ registrarAcoes({
   },
 
   atualizarProductos: () => atualizarProductos(),
+
+  limparFiltrosProdutos: () => {
+    document.getElementById("buscaProducto").value = "";
+    document.getElementById("filtroCategoria").value = "";
+    document.getElementById("filtroStock").value = "";
+    atualizarProductos();
+  },
 });
