@@ -330,3 +330,35 @@ function chipVariacao(delta, rotulo) {
   const sobe = delta >= 0;
   return `<span class="trend ${sobe ? "trend-up" : "trend-down"}">${icone(sobe ? "up" : "down")}${Utils.numero(Math.abs(delta), 0)}% <span class="trend-rotulo">${Utils.esc(rotulo)}</span></span>`;
 }
+
+/* ===== Carimbo de registro =====
+   Assinatura do balcão: ao registrar, um carimbo de tinta bate
+   na tela ("REGISTRADO") com rotação e desbota, como no papel.
+   Decorativo (aria-hidden); o toast continua sendo o aviso
+   acessível. Com prefers-reduced-motion, só aparece e some. */
+function carimbar(texto, detalhe) {
+  let el = document.getElementById("carimboRegistro");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "carimboRegistro";
+    el.className = "carimbo-registro";
+    el.setAttribute("aria-hidden", "true");
+    document.body.appendChild(el);
+  }
+  el.innerHTML = "";
+  const titulo = document.createElement("span");
+  titulo.className = "carimbo-texto";
+  titulo.textContent = texto || "REGISTRADO";
+  el.appendChild(titulo);
+  if (detalhe) {
+    const sub = document.createElement("span");
+    sub.className = "carimbo-detalhe";
+    sub.textContent = detalhe;
+    el.appendChild(sub);
+  }
+  el.classList.remove("bate");
+  void el.offsetWidth; /* reinicia a animação a cada registro */
+  el.classList.add("bate");
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.classList.remove("bate"), 1600);
+}

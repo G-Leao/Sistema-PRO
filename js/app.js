@@ -21,6 +21,7 @@ function trocarTela(id) {
     else b.removeAttribute("aria-current");
   });
   document.getElementById("tituloTela").textContent = titulos[id][0];
+  atualizarFolha(id);
   document.getElementById("subTitulo").textContent = titulos[id][1];
   document.title = `${titulos[id][0]} · Pro Vendas`;
   fecharMenu();
@@ -90,6 +91,7 @@ function atualizarSelectsGlobales() {
 }
 
 function atualizarTudo() {
+  atualizarFitaCaixa();
   atualizarAvisoBackup();
   atualizarAvisoDemo();
   atualizarSelectsGlobales();
@@ -137,3 +139,29 @@ window.addEventListener("resize", () => {
 });
 
 iniciarApp();
+
+/* ===== Folha da caderneta =====
+   Cada tela é uma página: número e data escritos "à mão" no
+   cabeçalho, como quem abre a caderneta no balcão. */
+const _paginas = { dashboard: 1, vendas: 2, historico: 3, produtos: 4, vendedores: 5 };
+function atualizarFolha(id) {
+  const el = document.getElementById("folhaData");
+  if (!el) return;
+  const data = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  el.textContent = `p. ${_paginas[id] || 1} · ${data}`;
+}
+
+/* ===== Fita do caixa =====
+   Cupom de máquina registradora na sidebar: o fechamento de
+   hoje sempre à vista, com serrilhado e código de barras. */
+function atualizarFitaCaixa() {
+  const el = document.getElementById("fitaCaixa");
+  if (!el || typeof State === "undefined") return;
+  const hoje = Utils.claveDia(Utils.ahora());
+  const doDia = State.ventas.filter((v) => v.estado === "valida" && Utils.claveDia(v.fecha) === hoje);
+  const total = doDia.reduce((s, v) => s + v.valorFinal, 0);
+  el.innerHTML =
+    `<span class="fita-titulo">Caixa de hoje</span>` +
+    `<span class="fita-linha"><span>${doDia.length} ${doDia.length === 1 ? "venda" : "vendas"}</span><strong>${Utils.esc(Utils.moneda(total))}</strong></span>` +
+    `<span class="fita-barras" aria-hidden="true"></span>`;
+}
