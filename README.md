@@ -220,7 +220,6 @@ Sistema-PRO/
 ├── tests/
 │   ├── funcional.test.js       # Testes funcionais em Node (sem navegador)
 │   └── e2e.test.js             # Testes de ponta a ponta com Playwright
-├── .github/workflows/ci.yml    # CI: sintaxe JS + testes funcionais
 └── package.json                # Scripts de teste (app sem dependências)
 ```
 
@@ -266,8 +265,8 @@ npm test          # testes funcionais (Node)
 npm run check     # node --check em todos os arquivos JS
 ```
 
-O CI (`.github/workflows/ci.yml`) roda a checagem de sintaxe e a suíte
-funcional a cada push na `Main` e em cada pull request.
+Os dois comandos acima são os mesmos que um CI rodaria a cada push e pull
+request (sintaxe de todos os JS + suíte funcional, sem navegador).
 
 Os testes de ponta a ponta em `tests/e2e.test.js` usam Playwright: abrem o
 `index.html` via `file://` em Chromium e exercitam os fluxos principais —
