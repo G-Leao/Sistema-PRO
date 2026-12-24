@@ -112,6 +112,8 @@ const Store = {
     config: "config",
     metaLegada: "meta",
     backup: "pro_backup_pre_v2",
+    backupPreImportacao: "pro_backup_pre_importacao",
+    ultimoBackup: "pro_ultimo_backup",
     tema: "pro_tema",
   },
 
@@ -190,6 +192,26 @@ const Store = {
     }
   },
 
+  /* Cópia dos dados atuais ANTES de uma importação de backup substituir
+     tudo. Guarda sempre a mais recente; reversível restaurando cada
+     chave a partir de pro_backup_pre_importacao. Devolve false se não
+     conseguiu gravar (a importação deve ser cancelada nesse caso). */
+  async criarCopiaAntesImportacao() {
+    try {
+      const copia = {};
+      ["vendas", "vendedores", "produtos", "config"].forEach((k) => {
+        copia[k] = this.adaptador.lerBruto(k);
+      });
+      this.adaptador.gravar(this.CHAVES.backupPreImportacao, {
+        criadoEm: new Date().toISOString(),
+        dados: copia,
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+
   /* Texto bruto de uma chave, para comparar se a migração alterou algo */
   textoBruto(chave) {
     try {
@@ -219,5 +241,14 @@ const Store = {
     } catch (e) {
       /* preferência é opcional */
     }
+  },
+
+  /* Data (ISO) do último backup exportado, ou null se nunca houve */
+  ultimoBackup() {
+    const valor = this.preferencia(this.CHAVES.ultimoBackup);
+    return valor && !isNaN(new Date(valor).getTime()) ? valor : null;
+  },
+  registrarUltimoBackup() {
+    this.definirPreferencia(this.CHAVES.ultimoBackup, new Date().toISOString());
   },
 };

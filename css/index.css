@@ -144,6 +144,12 @@ main { padding: 24px 28px 48px; width: 100%; max-width: 1400px; margin: 0 auto; 
 .nav-item.ativo { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .sidebar-footer { margin-top: auto; padding: 10px; }
 .storage-note { font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 12px; }
+.backup-box { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding: 12px 0; margin-bottom: 2px; }
+.backup-titulo { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.backup-btn { width: 100%; }
+.backup-btn .ico { width: 15px; height: 15px; }
+.backup-aviso { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.backup-aviso.vencido { color: var(--warning); }
 .backdrop { display: none; position: fixed; inset: 0; background: var(--overlay); z-index: 55; }
 .backdrop.ativo { display: block; }
 
@@ -339,6 +345,8 @@ g:hover > .c-bar { opacity: 0.8; }
 .filtros-grid-3 .search-field { grid-column: auto; }
 .filtros-rodape { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); flex-wrap: wrap; }
 .his-info { color: var(--text-2); font-size: 13.5px; font-weight: 500; }
+.filtros-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.filtros-acoes .ico { width: 15px; height: 15px; }
 
 /* ===== Tabelas ===== */
 .tabela-scroll { overflow-x: auto; }

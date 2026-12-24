@@ -56,6 +56,7 @@ function atualizarSelectsGlobales() {
 }
 
 function atualizarTudo() {
+  atualizarAvisoBackup();
   atualizarSelectsGlobales();
   atualizarDashboard();
   atualizarProductos();
