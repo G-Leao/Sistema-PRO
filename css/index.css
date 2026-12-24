@@ -654,3 +654,39 @@ input, textarea, select { caret-color: var(--accent); }
   @keyframes carimbo-calmo { 0%, 100% { opacity: 0; } 15%, 80% { opacity: 0.92; transform: translate(-50%, -50%) rotate(-8deg) scale(1); } }
   .tela.ativa, .badge { animation: none; }
 }
+
+/* ===== Fase 3: comissões por período, arquivados e recibo ===== */
+.comissoes-card { margin-bottom: 16px; }
+.comissoes-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin-bottom: 12px; }
+.comissoes-head h3 { margin: 0; }
+.comissoes-filtros { display: flex; flex-wrap: wrap; gap: 10px; }
+.comissoes-filtros .field { min-width: 140px; }
+.arquivados { margin-top: 20px; display: flex; flex-direction: column; gap: 8px; }
+.arquivados:empty { margin-top: 0; }
+.arquivados-titulo { margin: 0; }
+
+/* Recibo: invisível na tela, único conteúdo na impressão */
+#reciboImpressao { display: none; }
+
+@media print {
+  @page { margin: 12mm; }
+  body > *:not(#reciboImpressao) { display: none !important; }
+  body { background: #fff !important; }
+  #reciboImpressao { display: block !important; color: #000; background: #fff; }
+  .recibo {
+    max-width: 80mm; margin: 0 auto; padding: 4mm 2mm;
+    font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.5;
+  }
+  .recibo-titulo { font-size: 20px; font-weight: 700; text-align: center; letter-spacing: 0.06em; }
+  .recibo-sub { text-align: center; text-transform: uppercase; letter-spacing: 0.22em; font-size: 10px; }
+  .recibo-data { text-align: center; margin-top: 4px; }
+  .recibo-situacao {
+    text-align: center; font-weight: 700; letter-spacing: 0.3em; margin: 8px auto 0;
+    border: 2px solid #000; padding: 2px 10px; width: fit-content; transform: rotate(-3deg);
+  }
+  .recibo-sep { border-top: 1px dashed #000; margin: 10px 0; }
+  .recibo-linha { display: flex; justify-content: space-between; gap: 16px; }
+  .recibo-linha strong { text-align: right; font-weight: 600; }
+  .recibo-total { display: flex; justify-content: space-between; gap: 16px; font-size: 16px; font-weight: 700; }
+  .recibo-rodape { text-align: center; margin-top: 14px; font-size: 10px; }
+}

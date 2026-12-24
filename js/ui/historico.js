@@ -6,11 +6,12 @@
 const _HIS_POR_PAGINA = 12;
 let _hisPagina = 1;
 let _editandoVentaId = null;
+let _detalheVendaId = null;
 
 function rellenarFiltrosHistorico() {
   const guardar = ["hisVendedor", "hisProducto", "hisPago"].map((id) => [id, document.getElementById(id).value]);
-  llenarSelect("hisVendedor", opcionesVendedores(), true, "Todos");
-  llenarSelect("hisProducto", opcionesProductos(true), true, "Todos");
+  llenarSelect("hisVendedor", opcionesVendedores(true), true, "Todos");
+  llenarSelect("hisProducto", opcionesProductos(true, true), true, "Todos");
   llenarSelect("hisPago", FORMAS_PAGAMENTO, true, "Todas");
   guardar.forEach(([id, v]) => {
     const el = document.getElementById(id);
@@ -78,6 +79,7 @@ function _linhaHistorico(v) {
       <td data-label="Situação">${badge}</td>
       <td class="acoes">
         ${_btnAcao("verDetalheVenda", v.id, "Ver detalhes", "eye")}
+        ${_btnAcao("imprimirRecibo", v.id, "Imprimir recibo", "receipt")}
         ${_btnAcao("editarVenda", v.id, "Editar venda", "edit")}
         ${_btnAcao("alternarEstadoVenda", v.id, valida ? "Anular venda" : "Revalidar venda", valida ? "ban" : "undo")}
         ${_btnAcao("excluirVenda", v.id, "Excluir venda", "trash", "btn-danger-ghost")}
@@ -159,6 +161,7 @@ registrarAcoes({
   verDetalheVenda: (ds) => {
     const v = _ventaPorId(ds);
     if (!v) return;
+    _detalheVendaId = v.id;
     const filas = [
       ["Data e hora", Utils.fmtFechaHora(v.fecha)],
       ["Produto", `${v.productoNombre} (quantidade ${Utils.numero(v.cantidad, 3)})`],
@@ -187,17 +190,27 @@ registrarAcoes({
     abrirModal("modalVenta");
   },
 
-  guardarEdicionVenta: async () => {
+  guardarEdicionVenta: () => {
     if (!_editandoVentaId) return;
-    const res = await ServicioVentas.actualizar(_editandoVentaId, leerCamposVenta("edit"));
-    if (!res.ok) {
-      document.getElementById("erroVenta").textContent = res.error.message;
-      return toast(res.error.message, "error");
-    }
-    _editandoVentaId = null;
-    cerrarModal("modalVenta");
-    atualizarTudo();
-    toast("Venda atualizada.", "exito");
+    const id = _editandoVentaId;
+    const datos = leerCamposVenta("edit");
+    confirmarSeMargemNegativa(datos, "Salvar mesmo assim", async () => {
+      const res = await ServicioVentas.actualizar(id, datos);
+      if (!res.ok) {
+        document.getElementById("erroVenta").textContent = res.error.message;
+        return toast(res.error.message, "error");
+      }
+      _editandoVentaId = null;
+      cerrarModal("modalVenta");
+      atualizarTudo();
+      toast("Venda atualizada.", "exito");
+    });
+  },
+
+  imprimirRecibo: (ds) => {
+    const v = _ventaPorId(ds) || State.ventas.find((x) => x.id === _detalheVendaId);
+    if (!v) return;
+    imprimirReciboVenda(v);
   },
 
   excluirVenda: (ds) => {
@@ -273,3 +286,35 @@ registrarAcoes({
     );
   },
 });
+
+/* Recibo imprimível: monta o cupom em #reciboImpressao (só
+   visível no @media print) e abre o diálogo de impressão.
+   Todo texto do usuário passa por Utils.esc. */
+function imprimirReciboVenda(venta) {
+  const recibo = ServicioVentas.recibo(venta);
+  if (!recibo) return;
+  let el = document.getElementById("reciboImpressao");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "reciboImpressao";
+    el.setAttribute("aria-hidden", "true");
+    document.body.appendChild(el);
+  }
+  const linhas = recibo.linhas
+    .map(([k, valor]) => `<div class="recibo-linha"><span>${Utils.esc(k)}</span><strong>${Utils.esc(valor)}</strong></div>`)
+    .join("");
+  el.innerHTML = `
+    <div class="recibo">
+      <div class="recibo-titulo">${Utils.esc(recibo.titulo)}</div>
+      <div class="recibo-sub">${Utils.esc(recibo.subtitulo)}</div>
+      <div class="recibo-data">${Utils.esc(recibo.data)}</div>
+      ${recibo.situacao ? `<div class="recibo-situacao">${Utils.esc(recibo.situacao)}</div>` : ""}
+      <div class="recibo-sep"></div>
+      ${linhas}
+      ${recibo.observacoes ? `<div class="recibo-linha"><span>Observações</span><strong>${Utils.esc(recibo.observacoes)}</strong></div>` : ""}
+      <div class="recibo-sep"></div>
+      <div class="recibo-total"><span>${Utils.esc(recibo.totalRotulo)}</span><strong>${Utils.esc(recibo.total)}</strong></div>
+      <div class="recibo-rodape">${Utils.esc(recibo.rodape)}</div>
+    </div>`;
+  window.print();
+}

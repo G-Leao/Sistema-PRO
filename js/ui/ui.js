@@ -309,18 +309,24 @@ function llenarSelect(id, opciones, conVacio, textoVacio) {
   });
 }
 
-function opcionesVendedores() {
+/* Arquivados (soft delete) não entram em novas vendas; entram
+   nos filtros do histórico e na edição de venda antiga, marcados. */
+function opcionesVendedores(incluirArquivados) {
   return State.vendedores
-    .map((v) => ({ value: v.id, label: v.nombre }))
+    .filter((v) => incluirArquivados || v.arquivado !== true)
+    .map((v) => ({ value: v.id, label: v.arquivado === true ? `${v.nombre} (arquivado)` : v.nombre }))
     .sort((a, b) => a.label.localeCompare(b.label, "pt"));
 }
 
-function opcionesProductos(incluirInactivos) {
-  const lista = incluirInactivos ? State.productos : State.productos.filter((p) => p.activo !== false);
+function opcionesProductos(incluirInactivos, incluirArquivados) {
+  const lista = State.productos.filter(
+    (p) => (incluirInactivos || p.activo !== false) && (incluirArquivados || p.arquivado !== true),
+  );
   return lista
     .map((p) => ({
       value: p.id,
-      label: p.activo === false ? `${p.nombre} (inativo)` : p.nombre,
+      label:
+        p.arquivado === true ? `${p.nombre} (arquivado)` : p.activo === false ? `${p.nombre} (inativo)` : p.nombre,
     }))
     .sort((a, b) => a.label.localeCompare(b.label, "pt"));
 }
