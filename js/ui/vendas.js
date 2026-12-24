@@ -215,5 +215,6 @@ registrarAcoes({
     limpiarFormularioVenta("nueva");
     atualizarTudo();
     toast("Venda registrada com sucesso.", "exito");
+    carimbar("REGISTRADO", new Date().toLocaleDateString("pt-BR"));
   },
 });

@@ -4,8 +4,12 @@
    profundo (222 47% 5%), ciano elétrico (187 85% 53%) caindo
    para índigo (239 84% 67%), vidro fosco, Inter Tight nos
    títulos, Inter no texto e JetBrains Mono nos rótulos.
+   Sobre o azul, as assinaturas próprias do Pro Vendas: carimbo
+   REGISTRADO em ciano, fita do caixa, costura na lombada,
+   cabeçalho à mão, virada de folha, selo nos avatares e
+   marca d'água — azul, mas que ninguém tem igual.
    ============================================================ */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap");
 
 :root,
 :root[data-theme="dark"] {
@@ -49,6 +53,7 @@
   --medal-1: #fbbf24;
   --medal-2: #cbd5e1;
   --medal-3: #fb923c;
+  --tinta: #67e8f9;
 }
 
 :root[data-theme="light"] {
@@ -92,6 +97,7 @@
   --medal-1: #d97706;
   --medal-2: #64748b;
   --medal-3: #c2410c;
+  --tinta: #0e7490;
 }
 
 *,
@@ -123,7 +129,6 @@ h1, h2, h3, .brand-name, .kpi-valor, .meta-pct, .podio-valor, .mini-valor, .resu
 .label, .backup-titulo, .tabela th, .vend-kpis dt, .atalhos-ajuda kbd {
   font-family: "JetBrains Mono", ui-monospace, monospace; letter-spacing: 0.08em;
 }
-::selection { background: color-mix(in srgb, var(--accent) 32%, transparent); }
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--accent-2) 45%, transparent); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--accent) 60%, transparent); }
@@ -541,4 +546,111 @@ g:hover > .c-bar { opacity: 0.8; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ============================================================
+   Assinaturas que ninguém tem — sobre o azul do portfólio.
+   Os gestos do balcão (carimbo, fita do caixa, costura,
+   cabeçalho à mão, virada de folha, selo e marca d'água)
+   vestidos de azul-marinho, ciano e vidro.
+   ============================================================ */
+
+/* 1. Costura da encadernação: pontos ciano/índigo + furos na lombada */
+.sidebar::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 7px; width: 2px;
+  background: repeating-linear-gradient(180deg, var(--accent) 0 7px, transparent 7px 15px);
+  opacity: 0.5; pointer-events: none;
+}
+.sidebar::after {
+  content: ""; position: absolute; top: 26px; bottom: 26px; left: 3px; width: 10px;
+  background: radial-gradient(circle at 5px 5px, var(--bg) 3px, color-mix(in srgb, var(--accent-2) 55%, transparent) 3.5px, transparent 4.5px);
+  background-size: 10px 118px; background-repeat: repeat-y; opacity: 0.85; pointer-events: none;
+}
+
+/* 2. Cabeçalho à mão: página e data em letra cursiva ciano */
+.folha-data {
+  font-family: Caveat, "Segoe Script", cursive; font-size: 19px; line-height: 1.1;
+  color: var(--tinta); transform: rotate(-1.2deg); transform-origin: left center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.topbar-title { gap: 0; }
+
+/* 3. Virada de folha ao trocar de tela, a partir da lombada */
+.tela.ativa { animation: virada 0.34s cubic-bezier(0.2, 0.7, 0.3, 1); transform-origin: left center; }
+@keyframes virada {
+  from { opacity: 0; transform: perspective(1400px) rotateY(-4deg) translateX(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 4. Marca d'água: brasão "P" gigante em contorno ciano atrás do dashboard */
+#dashboard { position: relative; }
+#dashboard::before {
+  content: "P"; position: absolute; right: 6px; top: -34px; z-index: 0;
+  font-family: "Inter Tight", Inter, sans-serif; font-weight: 800; font-size: 300px; line-height: 1;
+  color: transparent; -webkit-text-stroke: 1.5px color-mix(in srgb, var(--accent) 15%, transparent);
+  transform: rotate(6deg); pointer-events: none; user-select: none;
+}
+#dashboard > * { position: relative; z-index: 1; }
+
+/* 5. Selo metálico azulado nos avatares: anel duplo ciano/índigo com brilho */
+.avatar {
+  border-radius: 50%; border: 2px solid var(--accent);
+  outline: 1px solid color-mix(in srgb, var(--accent-2) 65%, transparent); outline-offset: 2px;
+  background: radial-gradient(circle at 34% 30%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 62%),
+    linear-gradient(150deg, color-mix(in srgb, var(--accent) 16%, transparent), color-mix(in srgb, var(--accent-2) 16%, transparent)), var(--surface);
+  color: var(--tinta);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent), 0 0 14px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.avatar img { border-radius: 50%; }
+
+/* 6. Fita do caixa: cupom escuro serrilhado na sidebar, nos dois temas */
+.fita-caixa {
+  position: relative; display: flex; flex-direction: column; gap: 3px;
+  margin: 4px 2px 12px; padding: 12px 14px 16px;
+  background: linear-gradient(180deg, #0e1c38, #050b18); color: #f2f7fc;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  filter: drop-shadow(0 6px 16px rgba(34, 211, 238, 0.18));
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), 96% 100%, 92% calc(100% - 7px), 88% 100%, 84% calc(100% - 7px), 80% 100%, 76% calc(100% - 7px), 72% 100%, 68% calc(100% - 7px), 64% 100%, 60% calc(100% - 7px), 56% 100%, 52% calc(100% - 7px), 48% 100%, 44% calc(100% - 7px), 40% 100%, 36% calc(100% - 7px), 32% 100%, 28% calc(100% - 7px), 24% 100%, 20% calc(100% - 7px), 16% 100%, 12% calc(100% - 7px), 8% 100%, 4% calc(100% - 7px), 0 100%);
+}
+.fita-titulo { font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: #8ea3c0; text-align: center; border-bottom: 1px dashed rgba(34, 211, 238, 0.4); padding-bottom: 6px; }
+.fita-linha { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; padding-top: 4px; color: #c3d2e6; }
+.fita-linha strong { font-family: "Inter Tight", Inter, sans-serif; font-size: 19px; color: #22d3ee; }
+.fita-barras { height: 20px; margin-top: 6px; opacity: 0.8;
+  background: repeating-linear-gradient(90deg, #c3d2e6 0 2px, transparent 2px 4px, #c3d2e6 4px 7px, transparent 7px 9px, #c3d2e6 9px 10px, transparent 10px 14px); }
+
+/* 7. Carimbo REGISTRADO em ciano que bate na tela */
+.carimbo-registro {
+  position: fixed; left: 50%; top: 42%; z-index: 380; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 14px 34px 12px; color: var(--tinta);
+  border: 4px solid var(--tinta); outline: 2px solid var(--tinta); outline-offset: 4px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(2.4);
+  mix-blend-mode: multiply;
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--accent) 35%, transparent));
+}
+:root[data-theme="dark"] .carimbo-registro { mix-blend-mode: screen; }
+.carimbo-texto { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 700; font-size: clamp(26px, 6vw, 44px); letter-spacing: 0.18em; line-height: 1; }
+.carimbo-detalhe { font-family: Caveat, cursive; font-size: 20px; letter-spacing: 0.04em; }
+.carimbo-registro.bate { animation: carimbada 1.6s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; }
+@keyframes carimbada {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-14deg) scale(2.4); }
+  14% { opacity: 0.92; transform: translate(-50%, -50%) rotate(-8deg) scale(0.96); }
+  22% { transform: translate(-50%, -50%) rotate(-8deg) scale(1.02); }
+  30% { transform: translate(-50%, -50%) rotate(-8deg) scale(1); }
+  78% { opacity: 0.92; }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(1); }
+}
+
+/* 8. Tinta ciano: seleção sólida, cursor de texto e micro-carimbada nos badges */
+::selection { background: #22d3ee; color: #031a22; }
+input, textarea, select { caret-color: var(--accent); }
+.badge { animation: carimbo-badge 0.3s ease both; }
+@keyframes carimbo-badge { from { opacity: 0; transform: rotate(-6deg) scale(1.5); } to { opacity: 1; transform: rotate(-1deg) scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  /* carimbo vira aparição calma (sem impacto); virada e badges param */
+  .carimbo-registro.bate { animation: carimbo-calmo 1.6s ease forwards !important; }
+  @keyframes carimbo-calmo { 0%, 100% { opacity: 0; } 15%, 80% { opacity: 0.92; transform: translate(-50%, -50%) rotate(-8deg) scale(1); } }
+  .tela.ativa, .badge { animation: none; }
 }
