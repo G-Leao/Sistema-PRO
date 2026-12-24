@@ -35,7 +35,11 @@ const ServicioProductos = {
     if (
       p.sku &&
       State.productos.some(
-        (x) => x.id !== (idExcluido || "") && x.sku && x.sku.trim().toLowerCase() === p.sku.toLowerCase(),
+        (x) =>
+          x.id !== (idExcluido || "") &&
+          x.arquivado !== true &&
+          x.sku &&
+          x.sku.trim().toLowerCase() === p.sku.toLowerCase(),
       )
     ) {
       return "Já existe um produto com este SKU.";
@@ -48,6 +52,8 @@ const ServicioProductos = {
     const error = this._validar(p);
     if (error) return Resultado.erro("validacao", error);
     p.id = Utils.id();
+    p.arquivado = false;
+    p.arquivadoEm = null;
     return State.executar(
       ["productos"],
       () => {
@@ -75,30 +81,73 @@ const ServicioProductos = {
     );
   },
 
-  /* O histórico de vendas mantém o nome registrado no momento da venda */
-  async eliminar(id) {
-    if (!State.productos.some((x) => x.id === id)) return Resultado.erro("nao_encontrado", "Produto não encontrado.");
+  /* Exclusão lógica: arquivar tira o produto do catálogo e das
+     novas vendas, mas NÃO apaga o registro nem as vendas
+     históricas (que mantêm nome, valores e estoque já baixado).
+     O produto pode ser restaurado a qualquer momento. */
+  async arquivar(id) {
+    const atual = State.productos.find((x) => x.id === id);
+    if (!atual) return Resultado.erro("nao_encontrado", "Produto não encontrado.");
+    if (atual.arquivado === true) return Resultado.erro("estado_invalido", "O produto já está arquivado.");
     return State.executar(
       ["productos"],
       () => {
-        State.productos.splice(State.productos.findIndex((x) => x.id === id), 1);
-        return Resultado.ok(null);
+        const produto = State.productos.find((x) => x.id === id);
+        produto.arquivado = true;
+        produto.arquivadoEm = new Date().toISOString();
+        return Resultado.ok({ producto: produto });
       },
-      { entidade: "produto", acao: "excluir", id },
+      { entidade: "produto", acao: "arquivar", id },
     );
   },
 
-  /* Desfazer exclusão: reinsere o produto na posição original.
-     Se o id já voltou (clique duplo), não duplica. */
+  async desarquivar(id) {
+    const atual = State.productos.find((x) => x.id === id);
+    if (!atual) return Resultado.erro("nao_encontrado", "Produto não encontrado.");
+    if (atual.arquivado !== true) return Resultado.erro("estado_invalido", "O produto não está arquivado.");
+    if (
+      atual.sku &&
+      State.productos.some(
+        (x) => x.id !== id && x.arquivado !== true && x.sku && x.sku.trim().toLowerCase() === atual.sku.trim().toLowerCase(),
+      )
+    ) {
+      return Resultado.erro("validacao", "Já existe um produto ativo com este SKU. Altere o SKU antes de restaurar.");
+    }
+    return State.executar(
+      ["productos"],
+      () => {
+        const produto = State.productos.find((x) => x.id === id);
+        produto.arquivado = false;
+        produto.arquivadoEm = null;
+        return Resultado.ok({ producto: produto });
+      },
+      { entidade: "produto", acao: "desarquivar", id },
+    );
+  },
+
+  /* Compatibilidade: "excluir" produto agora arquiva (soft delete) */
+  async eliminar(id) {
+    return this.arquivar(id);
+  },
+
+  /* Desfazer arquivamento: se o produto ainda existe arquivado,
+     apenas desarquiva. Se o registro não existe (backup antigo,
+     desfazer de versão anterior), reinsere na posição original. */
   async restaurar(produto, indice) {
-    if (!produto || State.productos.some((x) => x.id === produto.id)) {
+    if (!produto) return Resultado.erro("estado_invalido", "Produto inválido para restaurar.");
+    const existente = State.productos.find((x) => x.id === produto.id);
+    if (existente) {
+      if (existente.arquivado === true) return this.desarquivar(produto.id);
       return Resultado.erro("estado_invalido", "O produto já está no catálogo.");
     }
     return State.executar(
       ["productos"],
       () => {
         const pos = Math.min(Math.max(0, indice || 0), State.productos.length);
-        State.productos.splice(pos, 0, Utils.clonar(produto));
+        const copia = Utils.clonar(produto);
+        copia.arquivado = false;
+        copia.arquivadoEm = null;
+        State.productos.splice(pos, 0, copia);
         return Resultado.ok({ producto: State.productos[pos] });
       },
       { entidade: "produto", acao: "restaurar", id: produto.id },
@@ -126,7 +175,7 @@ const ServicioProductos = {
   categorias() {
     const set = new Set();
     State.productos.forEach((p) => {
-      if (p.categoria) set.add(p.categoria);
+      if (p.categoria && p.arquivado !== true) set.add(p.categoria);
     });
     return Array.from(set).sort((a, b) => a.localeCompare(b, "pt"));
   },

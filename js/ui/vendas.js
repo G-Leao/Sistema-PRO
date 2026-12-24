@@ -64,8 +64,8 @@ function rellenarSelectsVenta(pre) {
 
   /* No modal de edição, produtos inativos continuam disponíveis para não
      trocar silenciosamente o produto de uma venda existente. */
-  llenarSelect(`${pre}_producto`, opcionesProductos(pre === "edit"), false, "Cadastre um produto primeiro");
-  llenarSelect(`${pre}_vendedor`, opcionesVendedores(), false, "Cadastre um vendedor primeiro");
+  llenarSelect(`${pre}_producto`, opcionesProductos(pre === "edit", pre === "edit"), false, "Cadastre um produto primeiro");
+  llenarSelect(`${pre}_vendedor`, opcionesVendedores(pre === "edit"), false, "Cadastre um vendedor primeiro");
   llenarSelect(`${pre}_pagamento`, FORMAS_PAGAMENTO, false);
 
   if (valorProducto && Array.from(selP.options).some((o) => o.value === valorProducto)) selP.value = valorProducto;
@@ -108,7 +108,22 @@ function calcularVenda(pre) {
   set("resComissao", vend && vend.comision > 0 ? `${Utils.moneda(calc.valorFinal * (vend.comision / 100))} (${Utils.percentual(vend.comision, 1)})` : "—");
 
   const aviso = _cv(pre, "aviso");
-  if (aviso) aviso.textContent = calc.descuento > calc.bruto && calc.bruto > 0 ? "O desconto é maior que o valor bruto da venda." : "";
+  if (aviso) {
+    if (calc.descuento > calc.bruto && calc.bruto > 0) {
+      aviso.textContent = "O desconto é maior que o valor bruto da venda.";
+    } else {
+      const margem = ServicioVentas.margemVenda({
+        productoId: (_cv(pre, "producto") || {}).value,
+        cantidad: q.value,
+        valorUnitario: _cv(pre, "valorUnitario").value,
+        descuento: _cv(pre, "descuento").value,
+      });
+      aviso.textContent =
+        margem && margem.negativa
+          ? `Atenção: venda abaixo do custo. Custo total ${Utils.moneda(margem.custoTotal)} e valor final ${Utils.moneda(margem.valorFinal)} (margem ${Utils.moneda(margem.margem)}).`
+          : "";
+    }
+  }
 
   const prod = State.productos.find((x) => x.id === (_cv(pre, "producto") || {}).value);
   const info = _cv(pre, "estoqueInfo");
@@ -199,6 +214,22 @@ function atualizarListaReciente() {
     .join("");
 }
 
+/* Venda abaixo do custo não é bloqueada (pode ser promoção ou
+   queima de estoque), mas pede confirmação explícita. */
+function confirmarSeMargemNegativa(datos, rotuloBotao, aoConfirmar) {
+  const margem = ServicioVentas.margemVenda(datos);
+  if (!margem || !margem.negativa) {
+    aoConfirmar();
+    return;
+  }
+  confirmarAccion(
+    "Venda abaixo do custo",
+    `O valor final (${Utils.moneda(margem.valorFinal)}) está abaixo do custo total de "${margem.produtoNome}" (${Utils.moneda(margem.custoTotal)}): margem de ${Utils.moneda(margem.margem)}. Registrar mesmo assim?`,
+    aoConfirmar,
+    rotuloBotao,
+  );
+}
+
 registrarAcoes({
   /* Trocar o produto sempre sugere o preço do novo produto (editável depois) */
   produtoAlterado: (ds) => aplicarProdutoSelecionado(ds.pre, true),
@@ -209,12 +240,15 @@ registrarAcoes({
   },
   limparFormularioVenda: (ds) => limpiarFormularioVenta(ds.arg),
 
-  guardarNuevaVenta: async () => {
-    const res = await ServicioVentas.registrar(leerCamposVenta("nueva"));
-    if (!res.ok) return toast(res.error.message, "error");
-    limpiarFormularioVenta("nueva");
-    atualizarTudo();
-    toast("Venda registrada com sucesso.", "exito");
-    carimbar("REGISTRADO", new Date().toLocaleDateString("pt-BR"));
+  guardarNuevaVenta: () => {
+    const datos = leerCamposVenta("nueva");
+    confirmarSeMargemNegativa(datos, "Registrar mesmo assim", async () => {
+      const res = await ServicioVentas.registrar(datos);
+      if (!res.ok) return toast(res.error.message, "error");
+      limpiarFormularioVenta("nueva");
+      atualizarTudo();
+      toast("Venda registrada com sucesso.", "exito");
+      carimbar("REGISTRADO", new Date().toLocaleDateString("pt-BR"));
+    });
   },
 });

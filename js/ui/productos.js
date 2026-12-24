@@ -21,7 +21,8 @@ function _linhaProduto(p, vendido) {
   const st = ServicioProductos.estadoStock(p);
   const m = ServicioProductos.margen(p);
   const inativo = p.activo === false;
-  const destaque = !inativo && (st.tipo === "sin" ? "linha-critica" : st.tipo === "bajo" ? "linha-alerta" : "");
+  const arquivado = p.arquivado === true;
+  const destaque = !inativo && !arquivado && (st.tipo === "sin" ? "linha-critica" : st.tipo === "bajo" ? "linha-alerta" : "");
   const margem =
     m.bruto === null
       ? '<span class="muted">—</span>'
@@ -30,9 +31,13 @@ function _linhaProduto(p, vendido) {
     p.stock === null
       ? '<span class="muted">—</span>'
       : `<strong>${Utils.numero(p.stock, 2)}</strong>${p.stockMin > 0 ? `<span class="sub-linha">mín. ${Utils.numero(p.stockMin, 0)}</span>` : ""}`;
-  const badges = [inativo ? '<span class="badge badge-soft">Inativo</span>' : "", `<span class="badge ${st.clase}">${st.etiqueta}</span>`].join(" ");
+  const badges = [
+    arquivado ? '<span class="badge badge-soft">Arquivado</span>' : "",
+    inativo && !arquivado ? '<span class="badge badge-soft">Inativo</span>' : "",
+    arquivado ? "" : `<span class="badge ${st.clase}">${st.etiqueta}</span>`,
+  ].join(" ");
   return `
-    <tr class="${destaque || ""} ${inativo ? "fila-inativa" : ""}">
+    <tr class="${destaque || ""} ${inativo || arquivado ? "fila-inativa" : ""}">
       <td data-label="Produto" class="td-principal">
         <div class="celula-produto">
           ${avatarHtml(p.nombre, p.imagen, "prod-foto")}
@@ -47,7 +52,11 @@ function _linhaProduto(p, vendido) {
       <td data-label="Situação">${badges}</td>
       <td class="acoes">
         <button type="button" class="btn btn-sm btn-icon" title="Editar produto" aria-label="Editar produto" data-acao="abrirModalProduto" data-id="${Utils.esc(p.id)}">${icone("edit")}</button>
-        <button type="button" class="btn btn-sm btn-icon btn-danger-ghost" title="Excluir produto" aria-label="Excluir produto" data-acao="excluirProduto" data-id="${Utils.esc(p.id)}">${icone("trash")}</button>
+        ${
+          arquivado
+            ? `<button type="button" class="btn btn-sm btn-icon" title="Restaurar produto" aria-label="Restaurar produto" data-acao="desarquivarProduto" data-id="${Utils.esc(p.id)}">${icone("undo")}</button>`
+            : `<button type="button" class="btn btn-sm btn-icon btn-danger-ghost" title="Arquivar produto" aria-label="Arquivar produto" data-acao="arquivarProduto" data-id="${Utils.esc(p.id)}">${icone("archive")}</button>`
+        }
       </td>
     </tr>`;
 }
@@ -75,6 +84,8 @@ function atualizarProductos() {
     .filter((p) => {
       if (busca && !`${p.nombre} ${p.sku} ${p.marca} ${p.categoria}`.toLowerCase().includes(busca)) return false;
       if (cat && p.categoria !== cat) return false;
+      if (estado === "arquivado") return p.arquivado === true;
+      if (p.arquivado === true) return false;
       if (estado === "inactivo") return p.activo === false;
       if (p.activo === false) return false;
       if (estado && ServicioProductos.estadoStock(p).tipo !== estado) return false;
@@ -96,7 +107,7 @@ function atualizarProductos() {
   }
 
   /* Indicadores e alerta de estoque */
-  const ativos = State.productos.filter((p) => p.activo !== false);
+  const ativos = State.productos.filter((p) => p.activo !== false && p.arquivado !== true);
   const bajos = ativos.filter((p) => ServicioProductos.estadoStock(p).tipo === "bajo");
   const sem = ativos.filter((p) => ServicioProductos.estadoStock(p).tipo === "sin");
   document.getElementById("resumoProdutos").innerHTML = [
@@ -162,28 +173,34 @@ registrarAcoes({
     toast(`${res.data.producto.nombre} salvo.`, "exito");
   },
 
-  excluirProduto: (ds) => {
+  arquivarProduto: (ds) => {
     const p = ServicioProductos.obtener(ds.id);
     if (!p) return;
     const id = p.id;
-    const snapshot = Utils.clonar(p);
-    const indice = State.productos.findIndex((x) => x.id === id);
+    const n = State.ventas.filter((v) => v.productoId === id).length;
     confirmarAccion(
-      "Excluir produto",
-      `"${p.nombre}" será removido do catálogo. As vendas já registradas manterão o nome do produto. Você poderá desfazer logo após excluir.`,
+      "Arquivar produto",
+      `"${p.nombre}" sairá do catálogo e das novas vendas. ${n === 1 ? "A venda já registrada" : `As ${n} vendas já registradas`} e o estoque atual serão mantidos no histórico. Você poderá restaurar o produto depois (filtro "Arquivados").`,
       async () => {
-        const res = await ServicioProductos.eliminar(id);
+        const res = await ServicioProductos.arquivar(id);
         if (!res.ok) return toast(res.error.message, "error");
         atualizarTudo();
-        toastAcao("Produto excluído.", "Desfazer", async () => {
-          const r = await ServicioProductos.restaurar(snapshot, indice);
+        toastAcao("Produto arquivado. Histórico preservado.", "Desfazer", async () => {
+          const r = await ServicioProductos.desarquivar(id);
           if (!r.ok) return toast(r.error.message, "error");
           atualizarTudo();
           toast("Produto restaurado.", "exito");
         });
       },
-      "Excluir",
+      "Arquivar",
     );
+  },
+
+  desarquivarProduto: async (ds) => {
+    const res = await ServicioProductos.desarquivar(ds.id);
+    if (!res.ok) return toast(res.error.message, "error");
+    atualizarTudo();
+    toast("Produto restaurado para o catálogo.", "exito");
   },
 
   atualizarProductos: () => atualizarProductos(),

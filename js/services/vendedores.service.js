@@ -19,7 +19,11 @@ const ServicioVendedores = {
     if (v.cargo.length > LIMITES.texto) return `O cargo pode ter no máximo ${LIMITES.texto} caracteres.`;
     if (v.metaMensual > LIMITES.valorMax) return "Meta informada é grande demais.";
     if (v.foto && !Utils.urlSegura(v.foto)) return "A foto deve ser um link http(s) válido.";
-    if (State.vendedores.some((x) => x.id !== (idExcluido || "") && x.nombre.trim().toLowerCase() === v.nombre.toLowerCase())) {
+    if (
+      State.vendedores.some(
+        (x) => x.id !== (idExcluido || "") && x.arquivado !== true && x.nombre.trim().toLowerCase() === v.nombre.toLowerCase(),
+      )
+    ) {
       return "Já existe um vendedor com este nome.";
     }
     return null;
@@ -30,6 +34,8 @@ const ServicioVendedores = {
     const error = this._validar(v);
     if (error) return Resultado.erro("validacao", error);
     v.id = Utils.id();
+    v.arquivado = false;
+    v.arquivadoEm = null;
     return State.executar(
       ["vendedores"],
       () => {
@@ -63,34 +69,66 @@ const ServicioVendedores = {
     );
   },
 
-  /* Comportamento existente (preservado): ao excluir um vendedor, suas
-     vendas também são excluídas e o estoque das válidas é devolvido.
-     Pendência registrada: no backend, preferir inativar o vendedor para
-     não destruir histórico financeiro. */
-  async eliminar(id) {
-    if (!State.vendedores.some((x) => x.id === id)) return Resultado.erro("nao_encontrado", "Vendedor não encontrado.");
+  /* Exclusão lógica: arquivar tira o vendedor da equipe ativa e
+     das novas vendas, mas NÃO apaga o registro nem as vendas
+     históricas dele — faturamento, comissões e estoque já
+     baixado permanecem íntegros. Pode ser restaurado depois. */
+  async arquivar(id) {
+    const atual = State.vendedores.find((x) => x.id === id);
+    if (!atual) return Resultado.erro("nao_encontrado", "Vendedor não encontrado.");
+    if (atual.arquivado === true) return Resultado.erro("estado_invalido", "O vendedor já está arquivado.");
     return State.executar(
-      ["vendedores", "ventas", "productos"],
+      ["vendedores"],
       () => {
-        const antes = State.ventas.length;
-        State.ventas.forEach((venta) => {
-          if (venta.vendedorId === id && venta.estado === "valida") {
-            ServicioVentas._aplicarStock(venta.productoId, -venta.cantidad);
-          }
-        });
-        State.ventas = State.ventas.filter((venta) => venta.vendedorId !== id);
-        State.vendedores.splice(State.vendedores.findIndex((x) => x.id === id), 1);
-        return Resultado.ok({ ventasRemovidas: antes - State.ventas.length });
+        const vendedor = State.vendedores.find((x) => x.id === id);
+        vendedor.arquivado = true;
+        vendedor.arquivadoEm = new Date().toISOString();
+        const vendas = State.ventas.filter((venda) => venda.vendedorId === id).length;
+        return Resultado.ok({ vendedor, vendasPreservadas: vendas });
       },
-      { entidade: "vendedor", acao: "excluir", id },
+      { entidade: "vendedor", acao: "arquivar", id },
     );
   },
 
-  /* Desfazer exclusão: reinsere o vendedor e as vendas que foram
-     removidas com ele (nas posições originais), baixando o estoque
-     das válidas de novo com checagem agregada. */
+  async desarquivar(id) {
+    const atual = State.vendedores.find((x) => x.id === id);
+    if (!atual) return Resultado.erro("nao_encontrado", "Vendedor não encontrado.");
+    if (atual.arquivado !== true) return Resultado.erro("estado_invalido", "O vendedor não está arquivado.");
+    if (
+      State.vendedores.some(
+        (x) => x.id !== id && x.arquivado !== true && x.nombre.trim().toLowerCase() === atual.nombre.trim().toLowerCase(),
+      )
+    ) {
+      return Resultado.erro("validacao", "Já existe um vendedor ativo com este nome. Renomeie antes de restaurar.");
+    }
+    return State.executar(
+      ["vendedores"],
+      () => {
+        const vendedor = State.vendedores.find((x) => x.id === id);
+        vendedor.arquivado = false;
+        vendedor.arquivadoEm = null;
+        return Resultado.ok({ vendedor });
+      },
+      { entidade: "vendedor", acao: "desarquivar", id },
+    );
+  },
+
+  /* Compatibilidade: "excluir" vendedor agora arquiva (soft delete) */
+  async eliminar(id) {
+    return this.arquivar(id);
+  },
+
+  /* Desfazer arquivamento: se o vendedor ainda existe arquivado,
+     apenas desarquiva (as vendas nunca saíram do histórico).
+     Se o registro não existe (desfazer vindo de versão anterior,
+     em que excluir apagava vendedor + vendas), reinsere o
+     vendedor e as vendas removidas nas posições originais,
+     baixando o estoque das válidas com checagem agregada. */
   async restaurar(vendedor, indice, vendasRemovidas) {
-    if (!vendedor || State.vendedores.some((x) => x.id === vendedor.id)) {
+    if (!vendedor) return Resultado.erro("estado_invalido", "Vendedor inválido para restaurar.");
+    const existente = State.vendedores.find((x) => x.id === vendedor.id);
+    if (existente) {
+      if (existente.arquivado === true) return this.desarquivar(vendedor.id);
       return Resultado.erro("estado_invalido", "O vendedor já está cadastrado.");
     }
     const lista = Array.isArray(vendasRemovidas) ? vendasRemovidas : [];
@@ -112,7 +150,10 @@ const ServicioVendedores = {
         }
         Object.entries(porProduto).forEach(([productoId, qtd]) => ServicioVentas._aplicarStock(productoId, qtd));
         const pos = Math.min(Math.max(0, indice || 0), State.vendedores.length);
-        State.vendedores.splice(pos, 0, Utils.clonar(vendedor));
+        const copia = Utils.clonar(vendedor);
+        copia.arquivado = false;
+        copia.arquivadoEm = null;
+        State.vendedores.splice(pos, 0, copia);
         [...lista]
           .sort((a, b) => a.indice - b.indice)
           .forEach(({ venda, indice: i }) => {

@@ -38,6 +38,7 @@
         <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
         <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
         <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-6.7"/></symbol>
+        <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></symbol>
         <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></symbol>
         <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
         <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18v.01"/></symbol>
@@ -356,6 +357,7 @@
                     <option value="sin">Sem estoque</option>
                     <option value="nulo">Sem controle</option>
                     <option value="inactivo">Inativos</option>
+                    <option value="arquivado">Arquivados</option>
                   </select>
                 </div>
               </div>
@@ -395,7 +397,30 @@
             </div>
 
             <div class="podio" id="perfPanel"></div>
+            <div class="card comissoes-card">
+              <div class="comissoes-head">
+                <div>
+                  <h3>Comissões por período</h3>
+                  <div class="desc">Comissão acumulada de cada vendedor nas vendas válidas do período</div>
+                </div>
+                <div class="comissoes-filtros">
+                  <div class="field"><label for="comPeriodo">Período</label>
+                    <select id="comPeriodo" data-change="periodoComissaoAlterado">
+                      <option value="mes-atual" selected>Mês atual</option>
+                      <option value="mes-anterior">Mês anterior</option>
+                      <option value="ultimos-30">Últimos 30 dias</option>
+                      <option value="tudo">Todo o histórico</option>
+                      <option value="personalizado">Personalizado</option>
+                    </select>
+                  </div>
+                  <div class="field"><label for="comDesde">De</label><input type="date" id="comDesde" data-change="atualizarComissoes" /></div>
+                  <div class="field"><label for="comHasta">Até</label><input type="date" id="comHasta" data-change="atualizarComissoes" /></div>
+                </div>
+              </div>
+              <div id="comissoesPanel"></div>
+            </div>
             <div id="listaVendedores" class="grid-vendedores"></div>
+            <div id="listaArquivados" class="arquivados"></div>
           </section>
 
         </main>
@@ -506,6 +531,7 @@
         </div>
         <div class="modal-body" id="detalleContenido"></div>
         <div class="modal-foot">
+          <button type="button" class="btn" data-acao="imprimirRecibo"><svg class="ico" aria-hidden="true"><use href="#i-receipt" /></svg>Imprimir recibo</button>
           <button type="button" class="btn" data-acao="fecharModal" data-arg="modalDetalleVenta">Fechar</button>
         </div>
       </div>
