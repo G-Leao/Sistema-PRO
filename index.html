@@ -103,6 +103,16 @@
             <input type="file" id="arquivoBackup" accept=".json,application/json" data-change="arquivoBackupSelecionado" hidden />
             <div class="backup-aviso" id="backupAviso" role="status"></div>
           </div>
+          <div class="backup-box">
+            <div class="backup-titulo">Demonstração</div>
+            <button type="button" class="btn btn-sm backup-btn" data-acao="carregarDemo">
+              <svg class="ico" aria-hidden="true"><use href="#i-undo" /></svg>Restaurar demo
+            </button>
+            <div class="backup-aviso" id="demoAviso" role="status"></div>
+          </div>
+          <div class="atalhos-ajuda" aria-label="Atalhos de teclado">
+            Atalhos: <kbd>N</kbd> nova venda · <kbd>/</kbd> buscar · <kbd>1</kbd>–<kbd>5</kbd> telas
+          </div>
           <div class="storage-note" id="storageNote">Dados salvos neste dispositivo</div>
         </div>
       </aside>
@@ -505,8 +515,10 @@
     <script src="./js/services/vendedores.service.js"></script>
     <script src="./js/services/ventas.service.js"></script>
     <script src="./js/services/backup.service.js"></script>
+    <script src="./js/services/demo.service.js"></script>
     <script src="./js/ui/ui.js"></script>
     <script src="./js/ui/backup.js"></script>
+    <script src="./js/ui/demo.js"></script>
     <script src="./js/ui/dashboard.js"></script>
     <script src="./js/ui/vendas.js"></script>
     <script src="./js/ui/historico.js"></script>
