@@ -162,4 +162,41 @@ const ServicoBackup = {
       { entidade: "backup", acao: "importar", id: null },
     );
   },
+
+  /* CSV das vendas recebidas (já filtradas pela tela de histórico).
+     Formato pensado para planilha em português: separador ";",
+     decimais com vírgula, datas DD/MM/AAAA e BOM para o Excel
+     reconhecer os acentos. */
+  gerarCsvVendas(vendas) {
+    const numero = (n, casas) =>
+      (Number(n) || 0).toLocaleString("pt-BR", {
+        minimumFractionDigits: casas,
+        maximumFractionDigits: casas,
+        useGrouping: false,
+      });
+    const campo = (valor) => {
+      let texto = String(valor === null || valor === undefined ? "" : valor);
+      /* Neutraliza fórmula de planilha vinda de texto digitado */
+      if (/^[=+\-@\t\r]/.test(texto)) texto = "'" + texto;
+      return `"${texto.replace(/"/g, '""')}"`;
+    };
+    const linhas = [
+      ["Data", "Produto", "Quantidade", "Valor unitário", "Desconto", "Valor final", "Vendedor", "Pagamento", "Situação", "Observações"],
+    ];
+    (vendas || []).forEach((v) => {
+      linhas.push([
+        Utils.fmtFechaHora(v.fecha),
+        v.productoNombre,
+        numero(v.cantidad, Number.isInteger(Number(v.cantidad)) ? 0 : 3),
+        numero(v.valorUnitario, 2),
+        numero(v.descuento, 2),
+        numero(v.valorFinal, 2),
+        v.vendedorNombre,
+        v.pagamento,
+        v.estado === "valida" ? "Válida" : "Anulada",
+        v.observacion || "",
+      ]);
+    });
+    return "\ufeff" + linhas.map((linha) => linha.map(campo).join(";")).join("\r\n") + "\r\n";
+  },
 };

@@ -343,6 +343,8 @@ g:hover > .c-bar { opacity: 0.8; }
 .filtros-grid-3 .search-field { grid-column: auto; }
 .filtros-rodape { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); flex-wrap: wrap; }
 .his-info { color: var(--text-2); font-size: 13.5px; font-weight: 500; }
+.filtros-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.filtros-acoes .ico { width: 15px; height: 15px; }
 
 /* ===== Tabelas ===== */
 .tabela-scroll { overflow-x: auto; }

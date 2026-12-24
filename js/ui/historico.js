@@ -128,6 +128,17 @@ registrarAcoes({
     atualizarHistorico();
   },
 
+  exportarCsvHistorico: () => {
+    const lista = filtraVentas();
+    if (!lista.length) return toast("Nenhuma venda nos filtros atuais para exportar.", "error");
+    baixarArquivo(
+      _nomeArquivoBackup("vendas", "csv"),
+      ServicoBackup.gerarCsvVendas(lista),
+      "text/csv;charset=utf-8",
+    );
+    toast(`${lista.length} venda(s) exportada(s) em CSV.`, "exito");
+  },
+
   limparFiltrosHistorico: () => {
     ["hisBusca", "hisDesde", "hisHasta", "hisVendedor", "hisProducto", "hisPago", "hisEstado"].forEach((id) => {
       document.getElementById(id).value = "";
