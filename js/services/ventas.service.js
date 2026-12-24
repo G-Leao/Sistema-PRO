@@ -194,6 +194,56 @@ const ServicioVentas = {
     );
   },
 
+  /* Desfazer exclusão: reinsere a venda e, se válida, baixa o
+     estoque de novo (com a mesma checagem de disponibilidade). */
+  async restaurar(venta, indice) {
+    if (!venta || State.ventas.some((v) => v.id === venta.id)) {
+      return Resultado.erro("estado_invalido", "A venda já está no histórico.");
+    }
+    return State.executar(
+      ["ventas", "productos"],
+      () => {
+        if (venta.estado === "valida") {
+          const conflict = this._revisarStock(venta.productoId, venta.cantidad);
+          if (conflict) return Resultado.erro("estoque_insuficiente", `Não foi possível desfazer: ${conflict}`);
+          this._aplicarStock(venta.productoId, venta.cantidad);
+        }
+        const pos = Math.min(Math.max(0, indice || 0), State.ventas.length);
+        State.ventas.splice(pos, 0, Utils.clonar(venta));
+        return Resultado.ok({ venta: State.ventas[pos] });
+      },
+      { entidade: "venda", acao: "restaurar", id: venta.id },
+    );
+  },
+
+  /* Desfazer "excluir todas": devolve a lista inteira e baixa o
+     estoque das válidas de uma vez (checagem agregada antes). */
+  async restaurarTodas(lista) {
+    if (!Array.isArray(lista) || !lista.length) {
+      return Resultado.erro("estado_invalido", "Nada para restaurar.");
+    }
+    if (lista.some((v) => State.ventas.some((x) => x.id === v.id))) {
+      return Resultado.erro("estado_invalido", "Parte das vendas já está no histórico.");
+    }
+    return State.executar(
+      ["ventas", "productos"],
+      () => {
+        const porProduto = {};
+        lista.forEach((v) => {
+          if (v.estado === "valida") porProduto[v.productoId] = (porProduto[v.productoId] || 0) + v.cantidad;
+        });
+        for (const [productoId, qtd] of Object.entries(porProduto)) {
+          const conflict = this._revisarStock(productoId, qtd);
+          if (conflict) return Resultado.erro("estoque_insuficiente", `Não foi possível desfazer: ${conflict}`);
+        }
+        Object.entries(porProduto).forEach(([productoId, qtd]) => this._aplicarStock(productoId, qtd));
+        State.ventas = Utils.clonar(lista).concat(State.ventas);
+        return Resultado.ok({ vendas: lista.length });
+      },
+      { entidade: "venda", acao: "restaurar_todas" },
+    );
+  },
+
   async eliminarTodas() {
     return State.executar(
       ["ventas", "productos"],

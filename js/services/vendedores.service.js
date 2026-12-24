@@ -86,6 +86,44 @@ const ServicioVendedores = {
     );
   },
 
+  /* Desfazer exclusão: reinsere o vendedor e as vendas que foram
+     removidas com ele (nas posições originais), baixando o estoque
+     das válidas de novo com checagem agregada. */
+  async restaurar(vendedor, indice, vendasRemovidas) {
+    if (!vendedor || State.vendedores.some((x) => x.id === vendedor.id)) {
+      return Resultado.erro("estado_invalido", "O vendedor já está cadastrado.");
+    }
+    const lista = Array.isArray(vendasRemovidas) ? vendasRemovidas : [];
+    if (lista.some(({ venda }) => State.ventas.some((x) => x.id === venda.id))) {
+      return Resultado.erro("estado_invalido", "Parte das vendas já está no histórico.");
+    }
+    return State.executar(
+      ["vendedores", "ventas", "productos"],
+      () => {
+        const porProduto = {};
+        lista.forEach(({ venda }) => {
+          if (venda.estado === "valida") {
+            porProduto[venda.productoId] = (porProduto[venda.productoId] || 0) + venda.cantidad;
+          }
+        });
+        for (const [productoId, qtd] of Object.entries(porProduto)) {
+          const conflict = ServicioVentas._revisarStock(productoId, qtd);
+          if (conflict) return Resultado.erro("estoque_insuficiente", `Não foi possível desfazer: ${conflict}`);
+        }
+        Object.entries(porProduto).forEach(([productoId, qtd]) => ServicioVentas._aplicarStock(productoId, qtd));
+        const pos = Math.min(Math.max(0, indice || 0), State.vendedores.length);
+        State.vendedores.splice(pos, 0, Utils.clonar(vendedor));
+        [...lista]
+          .sort((a, b) => a.indice - b.indice)
+          .forEach(({ venda, indice: i }) => {
+            State.ventas.splice(Math.min(i, State.ventas.length), 0, Utils.clonar(venda));
+          });
+        return Resultado.ok({ vendedor: State.vendedores[pos], vendasRestauradas: lista.length });
+      },
+      { entidade: "vendedor", acao: "restaurar", id: vendedor.id },
+    );
+  },
+
   obtener(id) {
     return State.vendedores.find((v) => v.id === id);
   },

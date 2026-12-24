@@ -79,6 +79,38 @@ const Utils = {
     return String(n).replace(".", ",");
   },
 
+  /* Máscara de moeda enquanto digita: só os dígitos contam e os
+     dois últimos são os centavos ("123456" -> "1.234,56").
+     O valor interno continua numérico via parsearNumero. */
+  mascaraMoeda(texto) {
+    const digitos = String(texto === null || texto === undefined ? "" : texto)
+      .replace(/\D/g, "")
+      .replace(/^0+(?=\d)/, "");
+    if (!digitos) return "";
+    const centavos = digitos.padStart(3, "0");
+    const inteiro = centavos.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return `${inteiro},${centavos.slice(-2)}`;
+  },
+
+  /* Valor numérico -> campo de moeda já mascarado ("1.234,50") */
+  moedaParaCampo(n) {
+    if (n === null || n === undefined || n === "" || isNaN(Number(n))) return "";
+    return Utils.mascaraMoeda(String(Math.round(Math.abs(Number(n)) * 100)));
+  },
+
+  /* Atalhos de teclado (regra pura, testável): devolve a ação ou
+     null. Nunca dispara digitando em campo nem com modal aberto. */
+  atalhoAcao(tecla, contexto) {
+    const ctx = contexto || {};
+    if (ctx.editando || ctx.modalAberto || ctx.comModificador) return null;
+    const k = String(tecla || "");
+    if (k === "n" || k === "N") return "nova-venda";
+    if (k === "/") return "buscar";
+    const telas = ["dashboard", "vendas", "historico", "produtos", "vendedores"];
+    if (/^[1-5]$/.test(k)) return `tela:${telas[Number(k) - 1]}`;
+    return null;
+  },
+
   redondear(n) {
     return Math.round((Number(n) || 0) * 100) / 100;
   },

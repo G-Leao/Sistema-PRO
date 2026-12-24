@@ -17,11 +17,11 @@ function camposVentaHtml(pre) {
     </div>
     <div class="field">
       <label for="${pre}_valorUnitario">Valor unitário (R$) *</label>
-      <input type="text" inputmode="decimal" id="${pre}_valorUnitario" data-input="valorUnitarioDigitado" data-pre="${pre}" placeholder="0,00" autocomplete="off" />
+      <input type="text" inputmode="decimal" id="${pre}_valorUnitario" data-moeda data-input="valorUnitarioDigitado" data-pre="${pre}" placeholder="0,00" autocomplete="off" />
     </div>
     <div class="field">
       <label for="${pre}_descuento">Desconto (R$)</label>
-      <input type="text" inputmode="decimal" id="${pre}_descuento" value="0" data-input="calcularVenda" data-pre="${pre}" placeholder="0,00" autocomplete="off" />
+      <input type="text" inputmode="decimal" id="${pre}_descuento" value="0,00" data-moeda data-input="calcularVenda" data-pre="${pre}" placeholder="0,00" autocomplete="off" />
     </div>
     <div class="field">
       <label for="${pre}_pagamento">Forma de pagamento *</label>
@@ -80,7 +80,7 @@ function aplicarProdutoSelecionado(pre, forcarPreco) {
   if (!sel || !vu) return;
   const p = State.productos.find((x) => x.id === sel.value);
   if (p && p.precioVenta > 0 && (forcarPreco || vu.dataset.manual !== "1" || vu.value.trim() === "")) {
-    vu.value = Utils.numeroParaCampo(p.precioVenta.toFixed(2));
+    vu.value = Utils.moedaParaCampo(p.precioVenta);
     vu.dataset.manual = "0";
   } else if (!p && vu.dataset.manual !== "1") {
     vu.value = "";
@@ -150,9 +150,9 @@ function rellenarFormularioVenta(pre, venta) {
   _selecionar(_cv(pre, "producto"), venta.productoId, `${venta.productoNombre} (removido — selecione outro)`);
   _cv(pre, "cantidad").value = venta.cantidad;
   const vu = _cv(pre, "valorUnitario");
-  vu.value = Utils.numeroParaCampo(venta.valorUnitario);
+  vu.value = Utils.moedaParaCampo(venta.valorUnitario);
   vu.dataset.manual = "1"; // preserva o valor histórico da venda
-  _cv(pre, "descuento").value = venta.descuento > 0 ? Utils.numeroParaCampo(venta.descuento) : "0";
+  _cv(pre, "descuento").value = venta.descuento > 0 ? Utils.moedaParaCampo(venta.descuento) : "0,00";
   _selecionar(_cv(pre, "vendedor"), venta.vendedorId, `${venta.vendedorNombre} (removido — selecione outro)`);
   _cv(pre, "pagamento").value = FORMAS_PAGAMENTO.includes(venta.pagamento) ? venta.pagamento : "Outros";
   _cv(pre, "fecha").value = Utils.normalizarFecha(venta.fecha) || "";
@@ -167,7 +167,7 @@ function limpiarFormularioVenta(pre) {
   const vu = _cv(pre, "valorUnitario");
   vu.value = "";
   vu.dataset.manual = "0";
-  _cv(pre, "descuento").value = "0";
+  _cv(pre, "descuento").value = "0,00";
   _cv(pre, "observacion").value = "";
   _cv(pre, "fecha").value = Utils.ahora();
   aplicarProdutoSelecionado(pre, true);
@@ -180,7 +180,9 @@ function atualizarListaReciente() {
     .sort((a, b) => (b.fecha || "").localeCompare(a.fecha || ""))
     .slice(0, 5);
   if (!recientes.length) {
-    el.innerHTML = estadoVacio("receipt", "Nenhuma venda registrada", "Registre a primeira venda no formulário acima.");
+    el.innerHTML = estadoVacio("receipt", "Nenhuma venda registrada", "Registre a primeira venda no formulário acima ou explore com dados de demonstração.", [
+      { rotulo: "Carregar demo", acao: "carregarDemo" },
+    ]);
     return;
   }
   el.innerHTML = recientes

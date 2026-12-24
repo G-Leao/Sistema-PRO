@@ -67,12 +67,41 @@ function toast(msg, tipo) {
   const el = document.getElementById("toast");
   if (!el) return;
   el.textContent = msg;
-  el.classList.remove("toast-error", "toast-exito");
+  el.classList.remove("toast-error", "toast-exito", "com-acao");
   if (tipo === "error") el.classList.add("toast-error");
   else if (tipo === "exito") el.classList.add("toast-exito");
   el.classList.add("mostrar");
   clearTimeout(_toastTimer);
   _toastTimer = setTimeout(() => el.classList.remove("mostrar"), tipo === "error" ? 4200 : 2600);
+}
+
+/* Toast com botão de ação (ex.: "Desfazer" após excluir).
+   Fica visível por ~7s; clicar executa a ação e fecha o toast. */
+function toastAcao(msg, rotulo, aoClicar) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = "";
+  const texto = document.createElement("span");
+  texto.textContent = msg;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "toast-acao-btn";
+  btn.textContent = rotulo;
+  btn.addEventListener("click", () => {
+    clearTimeout(_toastTimer);
+    el.classList.remove("mostrar", "com-acao");
+    try {
+      const r = aoClicar();
+      if (r && typeof r.catch === "function") r.catch(_erroInesperado);
+    } catch (e) {
+      _erroInesperado(e);
+    }
+  });
+  el.append(texto, btn);
+  el.classList.remove("toast-error", "toast-exito");
+  el.classList.add("mostrar", "com-acao");
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove("mostrar", "com-acao"), 7000);
 }
 
 /* ===== Modais (foco, Esc, clique fora, armadilha de Tab) ===== */
@@ -120,7 +149,11 @@ document.addEventListener("keydown", (ev) => {
     if (!foc.length) return;
     const primeiro = foc[0];
     const ultimo = foc[foc.length - 1];
-    if (ev.shiftKey && document.activeElement === primeiro) {
+    if (!el.contains(document.activeElement)) {
+      /* Foco escapou do modal: traz de volta */
+      ev.preventDefault();
+      (ev.shiftKey ? ultimo : primeiro).focus();
+    } else if (ev.shiftKey && document.activeElement === primeiro) {
       ev.preventDefault();
       ultimo.focus();
     } else if (!ev.shiftKey && document.activeElement === ultimo) {
@@ -211,10 +244,38 @@ function icone(nome) {
   return `<svg class="ico" aria-hidden="true"><use href="#i-${nome}" /></svg>`;
 }
 
-/* titulo e texto devem ser texto simples (são escapados aqui) */
-function estadoVacio(iconeNome, titulo, texto) {
-  return `<div class="empty-state"><div class="empty-icon">${icone(iconeNome)}</div><p class="empty-title">${Utils.esc(titulo)}</p><p>${Utils.esc(texto)}</p></div>`;
+/* titulo e texto devem ser texto simples (são escapados aqui).
+   acoes (opcional): [{ rotulo, acao, arg?, primario? }] — botões
+   de ação do estado vazio, via delegação data-acao. */
+function estadoVacio(iconeNome, titulo, texto, acoes) {
+  const botoes = (acoes || [])
+    .map(
+      (a) =>
+        `<button type="button" class="btn btn-sm ${a.primario ? "btn-primary" : ""}" data-acao="${Utils.esc(a.acao)}"${a.arg ? ` data-arg="${Utils.esc(a.arg)}"` : ""}>${Utils.esc(a.rotulo)}</button>`,
+    )
+    .join("");
+  return `<div class="empty-state"><div class="empty-icon">${icone(iconeNome)}</div><p class="empty-title">${Utils.esc(titulo)}</p><p>${Utils.esc(texto)}</p>${botoes ? `<div class="empty-acoes">${botoes}</div>` : ""}</div>`;
 }
+
+/* Máscara de moeda: formata na captura, antes dos handlers de
+   input (cálculo da venda etc.) lerem o campo. */
+document.addEventListener(
+  "input",
+  (ev) => {
+    const el = ev.target;
+    if (!el || !el.matches || !el.matches("[data-moeda]")) return;
+    const mascarado = Utils.mascaraMoeda(el.value);
+    if (mascarado !== el.value) {
+      el.value = mascarado;
+      try {
+        el.setSelectionRange(mascarado.length, mascarado.length);
+      } catch (_) {
+        /* campo sem seleção programática: segue */
+      }
+    }
+  },
+  true,
+);
 
 function avatarHtml(nome, url, classe) {
   const inicial = Utils.esc(Utils.iniciais(nome));

@@ -106,7 +106,15 @@ function atualizarHistorico() {
     cuerpo.innerHTML = `<tr class="linha-vazia"><td colspan="8">${estadoVacio(
       "historico",
       State.ventas.length ? "Nenhum resultado" : "Nenhuma venda registrada",
-      State.ventas.length ? "Ajuste os filtros para ver outras vendas." : "As vendas registradas aparecerão aqui.",
+      State.ventas.length
+        ? "Ajuste os filtros para ver outras vendas."
+        : "Registre a primeira venda ou explore com dados de demonstração.",
+      State.ventas.length
+        ? [{ rotulo: "Limpar filtros", acao: "limparFiltrosHistorico" }]
+        : [
+            { rotulo: "Registrar primeira venda", acao: "trocarTela", arg: "vendas", primario: true },
+            { rotulo: "Carregar demo", acao: "carregarDemo" },
+          ],
     )}</td></tr>`;
     return;
   }
@@ -196,14 +204,21 @@ registrarAcoes({
     const v = _ventaPorId(ds);
     if (!v) return;
     const id = v.id;
+    const snapshot = Utils.clonar(v);
+    const indice = State.ventas.findIndex((x) => x.id === id);
     confirmarAccion(
       "Excluir venda",
-      `A venda de ${v.productoNombre} no valor de ${Utils.moneda(v.valorFinal)} será excluída${v.estado === "valida" ? " e o estoque será devolvido" : ""}. Esta ação não pode ser desfeita. Se quiser preservar o histórico, use "Anular".`,
+      `A venda de ${v.productoNombre} no valor de ${Utils.moneda(v.valorFinal)} será excluída${v.estado === "valida" ? " e o estoque será devolvido" : ""}. Você poderá desfazer logo após excluir. Se quiser preservar o histórico, use "Anular".`,
       async () => {
         const res = await ServicioVentas.eliminar(id);
         if (!res.ok) return toast(res.error.message, "error");
         atualizarTudo();
-        toast("Venda excluída.");
+        toastAcao("Venda excluída.", "Desfazer", async () => {
+          const r = await ServicioVentas.restaurar(snapshot, indice);
+          if (!r.ok) return toast(r.error.message, "error");
+          atualizarTudo();
+          toast("Venda restaurada.", "exito");
+        });
       },
       "Excluir",
     );
@@ -221,7 +236,12 @@ registrarAcoes({
           const res = await ServicioVentas.anular(id);
           if (!res.ok) return toast(res.error.message, "error");
           atualizarTudo();
-          toast("Venda anulada.");
+          toastAcao("Venda anulada.", "Desfazer", async () => {
+            const r = await ServicioVentas.revalidar(id);
+            if (!r.ok) return toast(r.error.message, "error");
+            atualizarTudo();
+            toast("Venda revalidada.", "exito");
+          });
         },
         "Anular venda",
       );
@@ -234,14 +254,20 @@ registrarAcoes({
   },
 
   eliminarTodasVentas: () => {
+    const snapshot = Utils.clonar(State.ventas);
     confirmarAccion(
       "Excluir todas as vendas",
-      "TODO o histórico de vendas será excluído e o estoque das vendas válidas será devolvido. Esta ação não pode ser desfeita.",
+      "TODO o histórico de vendas será excluído e o estoque das vendas válidas será devolvido. Você poderá desfazer logo após excluir.",
       async () => {
         const res = await ServicioVentas.eliminarTodas();
         if (!res.ok) return toast(res.error.message, "error");
         atualizarTudo();
-        toast("Histórico excluído.");
+        toastAcao("Histórico excluído.", "Desfazer", async () => {
+          const r = await ServicioVentas.restaurarTodas(snapshot);
+          if (!r.ok) return toast(r.error.message, "error");
+          atualizarTudo();
+          toast("Histórico restaurado.", "exito");
+        });
       },
       "Excluir tudo",
     );
