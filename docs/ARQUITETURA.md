@@ -45,7 +45,7 @@ Corrigido no frontend: XSS por `onclick` com ids interpolados (agora `data-*` + 
 Auditoria: `State.aoMudar(fn)` recebe `{entidade, acao, id, em}` a cada alteração confirmada — ponto de partida para trilha de auditoria (quem/quando/antes/depois no servidor).
 
 ## 8. Pendências para o backend
-- Exclusão de vendedor apaga suas vendas (comportamento original preservado) → preferir inativar e usar exclusão lógica (soft delete) para vendas e produtos.
+- Produtos e vendedores já usam exclusão lógica no frontend (flag `arquivado`: arquivar preserva o histórico de vendas e permite restaurar) → o backend deve manter o mesmo contrato (soft delete também para vendas, com trilha de auditoria).
 - IDs gerados no cliente (`Utils.id`) → UUID/ID do servidor.
 - Datas sem fuso (`YYYY-MM-DDTHH:mm` local) → timestamps UTC + fuso da empresa.
 - Valores em `number` (reais) → centavos inteiros ou `DECIMAL`.
