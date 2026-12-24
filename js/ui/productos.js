@@ -161,14 +161,21 @@ registrarAcoes({
     const p = ServicioProductos.obtener(ds.id);
     if (!p) return;
     const id = p.id;
+    const snapshot = Utils.clonar(p);
+    const indice = State.productos.findIndex((x) => x.id === id);
     confirmarAccion(
       "Excluir produto",
-      `"${p.nombre}" será removido do catálogo. As vendas já registradas manterão o nome do produto.`,
+      `"${p.nombre}" será removido do catálogo. As vendas já registradas manterão o nome do produto. Você poderá desfazer logo após excluir.`,
       async () => {
         const res = await ServicioProductos.eliminar(id);
         if (!res.ok) return toast(res.error.message, "error");
         atualizarTudo();
-        toast("Produto excluído.");
+        toastAcao("Produto excluído.", "Desfazer", async () => {
+          const r = await ServicioProductos.restaurar(snapshot, indice);
+          if (!r.ok) return toast(r.error.message, "error");
+          atualizarTudo();
+          toast("Produto restaurado.", "exito");
+        });
       },
       "Excluir",
     );

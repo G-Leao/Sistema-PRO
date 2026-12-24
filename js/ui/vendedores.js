@@ -116,15 +116,25 @@ registrarAcoes({
     const v = ServicioVendedores.obtener(ds.id);
     if (!v) return;
     const id = v.id;
-    const n = State.ventas.filter((x) => x.vendedorId === id).length;
+    const snapshot = Utils.clonar(v);
+    const indice = State.vendedores.findIndex((x) => x.id === id);
+    const vendasRemovidas = State.ventas
+      .map((venda, i) => ({ venda: Utils.clonar(venda), indice: i }))
+      .filter(({ venda }) => venda.vendedorId === id);
+    const n = vendasRemovidas.length;
     confirmarAccion(
       "Excluir vendedor",
-      `"${v.nombre}" será excluído e também ${n === 1 ? "1 venda associada" : `${n} vendas associadas`} (o estoque das válidas será devolvido). Esta ação não pode ser desfeita.`,
+      `"${v.nombre}" será excluído e também ${n === 1 ? "1 venda associada" : `${n} vendas associadas`} (o estoque das válidas será devolvido). Você poderá desfazer logo após excluir.`,
       async () => {
         const res = await ServicioVendedores.eliminar(id);
         if (!res.ok) return toast(res.error.message, "error");
         atualizarTudo();
-        toast("Vendedor excluído.");
+        toastAcao("Vendedor excluído.", "Desfazer", async () => {
+          const r = await ServicioVendedores.restaurar(snapshot, indice, vendasRemovidas);
+          if (!r.ok) return toast(r.error.message, "error");
+          atualizarTudo();
+          toast("Vendedor e vendas restaurados.", "exito");
+        });
       },
       "Excluir",
     );

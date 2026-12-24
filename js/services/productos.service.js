@@ -88,6 +88,23 @@ const ServicioProductos = {
     );
   },
 
+  /* Desfazer exclusão: reinsere o produto na posição original.
+     Se o id já voltou (clique duplo), não duplica. */
+  async restaurar(produto, indice) {
+    if (!produto || State.productos.some((x) => x.id === produto.id)) {
+      return Resultado.erro("estado_invalido", "O produto já está no catálogo.");
+    }
+    return State.executar(
+      ["productos"],
+      () => {
+        const pos = Math.min(Math.max(0, indice || 0), State.productos.length);
+        State.productos.splice(pos, 0, Utils.clonar(produto));
+        return Resultado.ok({ producto: State.productos[pos] });
+      },
+      { entidade: "produto", acao: "restaurar", id: produto.id },
+    );
+  },
+
   obtener(id) {
     return State.productos.find((p) => p.id === id);
   },

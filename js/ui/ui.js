@@ -67,12 +67,41 @@ function toast(msg, tipo) {
   const el = document.getElementById("toast");
   if (!el) return;
   el.textContent = msg;
-  el.classList.remove("toast-error", "toast-exito");
+  el.classList.remove("toast-error", "toast-exito", "com-acao");
   if (tipo === "error") el.classList.add("toast-error");
   else if (tipo === "exito") el.classList.add("toast-exito");
   el.classList.add("mostrar");
   clearTimeout(_toastTimer);
   _toastTimer = setTimeout(() => el.classList.remove("mostrar"), tipo === "error" ? 4200 : 2600);
+}
+
+/* Toast com botão de ação (ex.: "Desfazer" após excluir).
+   Fica visível por ~7s; clicar executa a ação e fecha o toast. */
+function toastAcao(msg, rotulo, aoClicar) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = "";
+  const texto = document.createElement("span");
+  texto.textContent = msg;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "toast-acao-btn";
+  btn.textContent = rotulo;
+  btn.addEventListener("click", () => {
+    clearTimeout(_toastTimer);
+    el.classList.remove("mostrar", "com-acao");
+    try {
+      const r = aoClicar();
+      if (r && typeof r.catch === "function") r.catch(_erroInesperado);
+    } catch (e) {
+      _erroInesperado(e);
+    }
+  });
+  el.append(texto, btn);
+  el.classList.remove("toast-error", "toast-exito");
+  el.classList.add("mostrar", "com-acao");
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove("mostrar", "com-acao"), 7000);
 }
 
 /* ===== Modais (foco, Esc, clique fora, armadilha de Tab) ===== */

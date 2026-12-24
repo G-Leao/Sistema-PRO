@@ -427,6 +427,8 @@ g:hover > .c-bar { opacity: 0.8; }
 /* ===== Toast e tooltip ===== */
 .toast { position: fixed; left: 50%; bottom: 24px; z-index: 350; transform: translate(-50%, 20px); max-width: min(92vw, 460px); padding: 12px 18px; border-radius: 12px; background: var(--text); color: var(--bg); font-weight: 550; font-size: 14px; box-shadow: var(--shadow-modal); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
 .toast.mostrar { opacity: 1; transform: translate(-50%, 0); }
+.toast.com-acao { display: flex; align-items: center; gap: 14px; pointer-events: auto; }
+.toast-acao-btn { flex: none; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 2px 0; }
 .toast.toast-error { background: var(--danger); color: #fff; }
 .toast.toast-exito { background: var(--success); color: #fff; }
 :root[data-theme="dark"] .toast.toast-exito { color: #03261a; }
