@@ -14,7 +14,7 @@
   sem servidor, sem instalação e sem conta.
 </p>
 
-<!-- TODO: inserir aqui o link público da demonstração (Vercel) quando confirmado. -->
+<p align="center"><a href="https://sistemapro.vercel.app/"><strong>Abrir a demonstração</strong></a></p>
 
 ---
 
@@ -31,9 +31,9 @@ são SVG gerados pelo próprio código e os ícones são um sprite SVG inline). 
 dados ficam salvos no **`localStorage` do navegador**, no dispositivo de quem
 usa.
 
-A arquitetura já foi preparada para uma evolução futura para SaaS — camadas
+A arquitetura já foi preparada para uma evolução futura para SaaS, camadas
 separadas, serviços assíncronos com envelope de resposta no formato de uma API
-REST e uma única porta de acesso a dados — mas, hoje, **não há backend, API ou
+REST e uma única porta de acesso a dados, mas, hoje, **não há backend, API ou
 autenticação**. O plano e os contratos conceituais estão documentados em
 [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
 
@@ -68,7 +68,7 @@ São cinco telas, em português e com valores em reais (pt-BR):
   nos campos de valor.
 - **Alerta de margem negativa**: venda com valor final abaixo do custo total
   do produto (incluindo desconto que fura o custo) avisa no resumo e pede
-  confirmação antes de registrar — sem bloquear promoção ou queima de
+  confirmação antes de registrar, sem bloquear promoção ou queima de
   estoque legítima.
 - Validações: estoque insuficiente bloqueia a venda e desconto maior que o
   valor bruto é rejeitado.
@@ -82,12 +82,12 @@ São cinco telas, em português e com valores em reais (pt-BR):
   (válida/anulada), além de ordenação por data, valor ou produto.
 - Ações por venda: ver detalhes, editar, **anular e revalidar** (com devolução
   e nova baixa de estoque, respectivamente), excluir (também devolve o
-  estoque) e **imprimir recibo** — cupom limpo via `window.print()` com CSS
+  estoque) e **imprimir recibo**: cupom limpo via `window.print()` com CSS
   `@media print` dedicado (venda anulada sai marcada como ANULADA). Editar uma
   venda anulada não mexe no estoque.
 - **Exportar em CSV** todas as vendas dos filtros ativos (não só a página
   exibida), em formato que abre limpo em planilha.
-- Exclusão de todas as vendas, com confirmação — e **Desfazer** pelo toast
+- Exclusão de todas as vendas, com confirmação, e **Desfazer** pelo toast
   nas exclusões e na anulação, com reversão de estoque.
 
 ### Produtos
@@ -112,7 +112,7 @@ São cinco telas, em português e com valores em reais (pt-BR):
   faturamento, taxa e comissão acumulada por vendedor, com total do período.
   Só vendas válidas contam.
 - **Arquivar (soft delete)**: tirar um vendedor da equipe não apaga as vendas
-  dele — faturamento, comissões e estoque já baixado permanecem íntegros. O
+  dele, faturamento, comissões e estoque já baixado permanecem íntegros. O
   arquivado sai das novas vendas e do ranking, continua no histórico e no
   relatório de comissões do período em que vendeu, e pode ser restaurado.
 
@@ -124,9 +124,9 @@ São cinco telas, em português e com valores em reais (pt-BR):
   último foi há mais de 7 dias.
 - **Demonstração**: botão "Restaurar demo" carrega dados fictícios realistas
   (8 produtos, 4 vendedores e cerca de 40 vendas dos últimos 21 dias, marcados
-  como demo) para conhecer o sistema sem cadastrar nada — com confirmação
+  como demo) para conhecer o sistema sem cadastrar nada, com confirmação
   antes de substituir dados existentes.
-- **Atalhos de teclado**: `N` nova venda, `/` buscar, `1`–`5` trocar de tela
+- **Atalhos de teclado**: `N` nova venda, `/` buscar, `1`, `5` trocar de tela
   (não disparam dentro de campos ou modais). Estados vazios com ação e
   **bottom nav** no celular.
 - **Tema claro e escuro**, com preferência salva e respeito ao
@@ -141,8 +141,8 @@ São cinco telas, em português e com valores em reais (pt-BR):
 - **Migração de dados legados**: registros de versões antigas (produtos e
   vendedores como texto solto, vendas com valor/data em formato antigo, meta
   única) são convertidos sem perda, com backup bruto criado antes da primeira
-  migração (`pro_backup_pre_v2`). Dados salvos por versões anteriores —
-  inclusive backups antigos, sem campos novos como o de arquivamento —
+  migração (`pro_backup_pre_v2`). Dados salvos por versões anteriores, 
+  inclusive backups antigos, sem campos novos como o de arquivamento, 
   continuam válidos.
 - **Integridade da persistência**: cada alteração passa por
   snapshot → mutação → gravação, com rollback se a gravação falhar; JSON
@@ -157,7 +157,7 @@ São cinco telas, em português e com valores em reais (pt-BR):
 ## Como funciona
 
 Sem módulos ES e sem `fetch` de arquivos locais: o `index.html` carrega
-scripts clássicos em ordem — núcleo, serviços, interface e inicialização — e
+scripts clássicos em ordem, núcleo, serviços, interface e inicialização, e
 toda a regra de negócio vive nos serviços, fora da interface.
 
 | Camada | Arquivos | Responsabilidade |
@@ -171,19 +171,19 @@ toda a regra de negócio vive nos serviços, fora da interface.
 As chaves do `localStorage` são `vendas`, `vendedores`, `produtos` e `config`
 (metas), além de `pro_tema` (preferência do dispositivo) e das cópias de
 segurança da migração e da importação. Nenhum arquivo fora de `store.js`
-acessa o `localStorage` — a única exceção é o script de tema no `<head>` do
+acessa o `localStorage`, a única exceção é o script de tema no `<head>` do
 `index.html`, para aplicar o tema salvo antes da primeira pintura.
 
 ## Stack
 
-- **HTML5** — página única com as cinco telas e os modais
-- **CSS3 puro** — design system em `css/index.css`, com tokens em variáveis
+- **HTML5**: página única com as cinco telas e os modais
+- **CSS3 puro**: design system em `css/index.css`, com tokens em variáveis
   CSS e os dois temas completos (escuro: azul-marinho + ciano; claro: branco
   + azul)
-- **JavaScript puro** — sem framework, sem build, sem dependências em tempo de
+- **JavaScript puro**: sem framework, sem build, sem dependências em tempo de
   execução; gráficos em SVG gerados pelo próprio código
-- **localStorage** — persistência local no navegador
-- **Node** — apenas nos testes funcionais e no CI (não é dependência da
+- **localStorage**: persistência local no navegador
+- **Node**: apenas nos testes funcionais e no CI (não é dependência da
   aplicação); **Playwright** apenas nos testes E2E
 
 ## Estrutura
@@ -224,7 +224,7 @@ Sistema-PRO/
 ```
 
 Os identificadores internos misturam espanhol e português (`ServicioVentas`,
-`fecha`, `cantidad`…), mantidos por compatibilidade com os dados já salvos —
+`fecha`, `cantidad`…), mantidos por compatibilidade com os dados já salvos, 
 a renomeação está prevista para junto da migração de modelo, conforme
 [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
 
@@ -247,9 +247,9 @@ python3 -m http.server 8000
 
 Não há variáveis de ambiente nem chaves de API, e a aplicação não precisa de
 internet para funcionar. Atenção: como os dados vivem no `localStorage`,
-**cada navegador/dispositivo tem os seus próprios dados** — abrir pelo arquivo
+**cada navegador/dispositivo tem os seus próprios dados**: abrir pelo arquivo
 (`file://`) e pelo servidor local são contextos diferentes, com dados
-separados. Limpar os dados do navegador apaga os registros — use o backup em
+separados. Limpar os dados do navegador apaga os registros, use o backup em
 JSON da barra lateral para guardar uma cópia.
 
 ## Testes
@@ -269,7 +269,7 @@ Os dois comandos acima são os mesmos que um CI rodaria a cada push e pull
 request (sintaxe de todos os JS + suíte funcional, sem navegador).
 
 Os testes de ponta a ponta em `tests/e2e.test.js` usam Playwright: abrem o
-`index.html` via `file://` em Chromium e exercitam os fluxos principais —
+`index.html` via `file://` em Chromium e exercitam os fluxos principais, 
 migração de dados legados, tema, cadastro/edição de produtos e vendedores,
 registro de venda com baixa de estoque, bloqueios (estoque insuficiente,
 desconto maior que o bruto, SKU duplicado), filtros do histórico,
@@ -286,8 +286,7 @@ npm run test:e2e
 
 ## Status e limitações
 
-**Funcional como aplicação local de navegador.** A URL pública de
-demonstração ainda não está divulgada neste README.
+**Funcional como aplicação local de navegador**, com demonstração pública em [sistemapro.vercel.app](https://sistemapro.vercel.app/).
 
 Limitações honestas do estado atual, documentadas em
 [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md):
@@ -310,10 +309,10 @@ Limitações honestas do estado atual, documentadas em
 
 ## Autor
 
-**Gustavo Leão Mota** — [github.com/G-Leao](https://github.com/G-Leao)
+**Gustavo Leão Mota**: [github.com/G-Leao](https://github.com/G-Leao)
 
 ---
 
 <p align="center">
-  <strong>PRO VENDAS — GESTÃO COMERCIAL DIRETO NO NAVEGADOR.</strong>
+  <strong>PRO VENDAS: GESTÃO COMERCIAL DIRETO NO NAVEGADOR.</strong>
 </p>
