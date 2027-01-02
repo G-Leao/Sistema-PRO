@@ -5,19 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark light" />
     <title>Pro Vendas · Gestão Comercial</title>
-    <!-- Aplica o tema salvo antes da primeira pintura (evita "flash").
-         Única leitura direta de localStorage fora da camada Store. -->
-    <script>
-      (function () {
-        var t = "dark";
-        try {
-          var s = localStorage.getItem("pro_tema");
-          if (s === "light" || s === "dark") t = s;
-          else if (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches) t = "light";
-        } catch (e) {}
-        document.documentElement.setAttribute("data-theme", t);
-      })();
-    </script>
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <!-- Aplica o tema salvo antes da primeira pintura (evita "flash"). -->
+    <script src="./js/core/tema.js"></script>
     <link rel="stylesheet" href="./css/index.css" />
     <link rel="stylesheet" href="./css/fx.css" />
   </head>
@@ -103,7 +94,10 @@
               <svg class="ico" aria-hidden="true"><use href="#i-upload" /></svg>Importar backup
             </button>
             <input type="file" id="arquivoBackup" accept=".json,application/json" data-change="arquivoBackupSelecionado" hidden />
-            <div class="backup-aviso" id="backupAviso" role="status"></div>
+            <button type="button" class="btn btn-sm backup-btn btn-danger-ghost" data-acao="apagarDadosLocais">
+              <svg class="ico" aria-hidden="true"><use href="#i-trash" /></svg>Apagar dados locais
+            </button>
+            <div class="backup-aviso" id="backupAviso" role="status">Os dados ficam só neste navegador, sem envio para servidor. Veja docs/PRIVACIDADE.md no repositório.</div>
           </div>
           <div class="backup-box">
             <div class="backup-titulo">Demonstração</div>

@@ -248,6 +248,23 @@ const Store = {
     const valor = this.preferencia(this.CHAVES.ultimoBackup);
     return valor && !isNaN(new Date(valor).getTime()) ? valor : null;
   },
+  /* Exclusão dos dados locais: coleções, cópias de segurança,
+     registros corrompidos preservados e preferências do app. */
+  async apagarTodosDados() {
+    const st = this.adaptador._storage();
+    const conhecidas = Object.values(this.CHAVES);
+    if (!st) {
+      Object.keys(this.adaptador._memoria).forEach((k) => delete this.adaptador._memoria[k]);
+      return;
+    }
+    const chaves = [];
+    for (let i = 0; i < st.length; i++) {
+      const k = st.key(i);
+      if (k && (conhecidas.includes(k) || k.includes("__corrompido_"))) chaves.push(k);
+    }
+    chaves.forEach((k) => st.removeItem(k));
+  },
+
   registrarUltimoBackup() {
     this.definirPreferencia(this.CHAVES.ultimoBackup, new Date().toISOString());
   },

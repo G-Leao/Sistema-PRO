@@ -44,6 +44,15 @@ vendas do dia, costura de encadernação, cabeçalho de folha escrito à mão,
 virada de folha ao trocar de tela, selo nos avatares e marca d'água no
 dashboard.
 
+## Privacidade e segurança
+
+Os dados ficam somente no navegador, sem conta, cookies, publicidade ou
+envio para servidor. O comportamento completo está em
+[`docs/PRIVACIDADE.md`](docs/PRIVACIDADE.md) e o modelo de segurança, com
+resposta a incidentes, em [`docs/SEGURANCA.md`](docs/SEGURANCA.md). Quem usa o
+mesmo perfil do navegador tem acesso aos dados locais; a exclusão completa
+está no botão **Apagar dados locais**.
+
 ## Funcionalidades
 
 São cinco telas, em português e com valores em reais (pt-BR):

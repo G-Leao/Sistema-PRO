@@ -68,6 +68,23 @@ registrarAcoes({
     toast("Backup gerado. Guarde o arquivo em um lugar seguro.", "exito");
   },
 
+  apagarDadosLocais: () => {
+    confirmarAccion(
+      "Apagar dados locais",
+      "Vendas, produtos, vendedores, metas e cópias de segurança guardadas neste navegador serão apagados. Exporte um backup antes se quiser guardar uma cópia. Esta ação não pode ser desfeita.",
+      async () => {
+        await Store.apagarTodosDados();
+        State.ventas = [];
+        State.vendedores = [];
+        State.productos = [];
+        State.config = { metas: { diaria: 0, mensual: 0 }, schemaVersao: SCHEMA_VERSAO };
+        atualizarTudo();
+        toast("Dados locais apagados deste navegador.", "exito");
+      },
+      "Apagar tudo",
+    );
+  },
+
   importarBackup: () => {
     const input = document.getElementById("arquivoBackup");
     if (input) input.click();

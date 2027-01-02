@@ -32,7 +32,14 @@ const Resultado = {
 
 const Utils = {
   id() {
-    return "id_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const c = typeof globalThis !== "undefined" ? globalThis.crypto : null;
+    if (c && typeof c.randomUUID === "function") return "id_" + c.randomUUID();
+    if (c && typeof c.getRandomValues === "function") {
+      const bytes = new Uint8Array(16);
+      c.getRandomValues(bytes);
+      return "id_" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    return "id_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 14);
   },
 
   clonar(obj) {
@@ -150,12 +157,13 @@ const Utils = {
       .replace(/'/g, "&#39;");
   },
 
-  /* Só aceita URLs http(s) ou imagens data: — nunca javascript: etc. */
+  /* Só aceita HTTPS ou imagem raster data:. HTTP expõe a requisição,
+     SVG pode carregar script e esquemas como javascript: são recusados. */
   urlSegura(url) {
     const u = String(url || "").trim();
-    if (!u || u.length > 2000) return "";
-    if (/^https?:\/\//i.test(u)) return u;
-    if (/^data:image\/(png|jpe?g|gif|webp|svg\+xml);/i.test(u)) return u;
+    if (!u || u.length > LIMITES.url) return "";
+    if (/^https:\/\/[^\s"'<>]+$/i.test(u)) return u;
+    if (/^data:image\/(png|jpe?g|gif|webp);base64,[a-z0-9+/=\s]+$/i.test(u)) return u;
     return "";
   },
 

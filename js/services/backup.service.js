@@ -125,7 +125,7 @@ const ServicoBackup = {
       return _backupErro("Backup inválido: há registros com identificador duplicado. Nenhum dado foi alterado.");
     }
 
-    const config = Utils.clonar(dados.config);
+    const config = _semChavesPerigosas(Utils.clonar(dados.config));
     if (!config.metas || typeof config.metas !== "object") config.metas = {};
     config.metas.diaria = Math.max(0, Utils.parsearNumero(config.metas.diaria) || 0);
     config.metas.mensual = Math.max(0, Utils.parsearNumero(config.metas.mensual) || 0);
@@ -177,7 +177,7 @@ const ServicoBackup = {
     const campo = (valor) => {
       let texto = String(valor === null || valor === undefined ? "" : valor);
       /* Neutraliza fórmula de planilha vinda de texto digitado */
-      if (/^[=+\-@\t\r]/.test(texto)) texto = "'" + texto;
+      if (/^\s*[=+\-@]/.test(texto) || /^[\t\r]/.test(texto)) texto = "'" + texto;
       return `"${texto.replace(/"/g, '""')}"`;
     };
     const linhas = [
