@@ -11,27 +11,52 @@
 
 const SCHEMA_VERSAO = 2;
 
+/* Importação e migração tratam o arquivo como entrada não confiável:
+   chaves capazes de poluir protótipos não são copiadas e todos os
+   campos conhecidos são limitados aos mesmos tetos da interface. */
+function _semChavesPerigosas(obj) {
+  const copia = {};
+  for (const [chave, valor] of Object.entries(obj || {})) {
+    if (chave === "__proto__" || chave === "constructor" || chave === "prototype") continue;
+    copia[chave] = valor;
+  }
+  return copia;
+}
+function _textoLimitado(valor, limite) {
+  return String(valor === null || valor === undefined ? "" : valor).trim().slice(0, limite);
+}
+function _numeroLimitado(valor, min, max, padrao) {
+  const n = Utils.parsearNumero(valor);
+  if (isNaN(n)) return padrao;
+  return Math.min(max, Math.max(min, n));
+}
+function _idSeguro(valor) {
+  const id = _textoLimitado(valor, 80);
+  return id || Utils.id();
+}
+
 function _ventaNormalizada(v) {
   if (!v || typeof v !== "object") return null;
   const valor = Utils.parsearNumero(v.valorFinal ?? v.valor);
   const valorUnitario = Utils.parsearNumero(v.valorUnitario);
   const cantidad = Utils.parsearNumero(v.cantidad);
+  const fecha = Utils.normalizarFecha(v.fecha) || Utils.normalizarFecha(Utils.dmaAISO(v.data)) || Utils.ahora();
   return {
-    ...v,
-    id: v.id || Utils.id(),
-    productoId: v.productoId || "",
-    productoNombre: v.productoNombre || v.produto || "Produto",
-    vendedorId: v.vendedorId || "",
-    vendedorNombre: v.vendedorNombre || v.vendedor || "Vendedor",
-    cantidad: isNaN(cantidad) ? 1 : cantidad,
+    ..._semChavesPerigosas(v),
+    id: _idSeguro(v.id),
+    productoId: _textoLimitado(v.productoId, 80),
+    productoNombre: _textoLimitado(v.productoNombre || v.produto, LIMITES.nome) || "Produto",
+    vendedorId: _textoLimitado(v.vendedorId, 80),
+    vendedorNombre: _textoLimitado(v.vendedorNombre || v.vendedor, LIMITES.nome) || "Vendedor",
+    cantidad: isNaN(cantidad) || cantidad <= 0 ? 1 : Math.min(LIMITES.quantidadeMax, cantidad),
     valorUnitario: Utils.redondear(
-      isNaN(valorUnitario) ? (isNaN(valor) ? 0 : valor) : valorUnitario,
+      _numeroLimitado(isNaN(valorUnitario) ? valor : valorUnitario, 0, LIMITES.valorMax, 0),
     ),
-    descuento: Utils.redondear(Utils.parsearNumero(v.descuento) || 0),
-    valorFinal: Utils.redondear(isNaN(valor) ? 0 : valor),
-    pagamento: v.pagamento || "Outros",
-    fecha: v.fecha || Utils.dmaAISO(v.data) || Utils.ahora(),
-    observacion: v.observacion || "",
+    descuento: Utils.redondear(_numeroLimitado(v.descuento, 0, LIMITES.valorMax, 0)),
+    valorFinal: Utils.redondear(_numeroLimitado(valor, 0, LIMITES.valorMax, 0)),
+    pagamento: FORMAS_PAGAMENTO.includes(v.pagamento) ? v.pagamento : "Outros",
+    fecha,
+    observacion: _textoLimitado(v.observacion, LIMITES.observacao),
     estado: v.estado === "anulada" ? "anulada" : "valida",
   };
 }
@@ -60,29 +85,29 @@ function _normalizarProductos(lista) {
     .map((p) => {
       if (typeof p === "string") return _productoDesdeString(p);
       if (!p || typeof p !== "object") return null;
-      const nombre = String(p.nombre || p.nome || "").trim();
+      const nombre = _textoLimitado(p.nombre || p.nome, LIMITES.nome);
       if (!nombre) return null;
       return {
-        ...p,
-        id: p.id || Utils.id(),
+        ..._semChavesPerigosas(p),
+        id: _idSeguro(p.id),
         nombre,
-        sku: String(p.sku || "").trim(),
-        categoria: String(p.categoria || "").trim(),
-        marca: String(p.marca || "").trim(),
-        precioCosto: Utils.redondear(Utils.parsearNumero(p.precioCosto) || 0),
-        precioVenta: Utils.redondear(Utils.parsearNumero(p.precioVenta) || 0),
+        sku: _textoLimitado(p.sku, LIMITES.texto),
+        categoria: _textoLimitado(p.categoria, LIMITES.texto),
+        marca: _textoLimitado(p.marca, LIMITES.texto),
+        precioCosto: Utils.redondear(_numeroLimitado(p.precioCosto, 0, LIMITES.valorMax, 0)),
+        precioVenta: Utils.redondear(_numeroLimitado(p.precioVenta, 0, LIMITES.valorMax, 0)),
         /* null = sem controle de estoque (comportamento legado) */
         stock:
           p.stock === null || p.stock === undefined || p.stock === ""
             ? null
-            : Math.max(0, Number(p.stock) || 0),
-        stockMin: Math.max(0, Utils.parsearNumero(p.stockMin) || 0),
+            : _numeroLimitado(p.stock, 0, LIMITES.estoqueMax, 0),
+        stockMin: _numeroLimitado(p.stockMin, 0, LIMITES.estoqueMax, 0),
         activo: p.activo === undefined ? true : !!p.activo,
-        imagen: String(p.imagen || "").trim(),
+        imagen: Utils.urlSegura(p.imagen),
         /* Exclusão lógica (soft delete): dados antigos sem a flag
            continuam válidos e são tratados como não arquivados. */
         arquivado: !!p.arquivado,
-        arquivadoEm: p.arquivadoEm || null,
+        arquivadoEm: Utils.normalizarFecha(p.arquivadoEm) || null,
       };
     })
     .filter(Boolean);
@@ -98,18 +123,18 @@ function _normalizarVendedores(lista) {
     .map((v) => {
       if (typeof v === "string") return _vendedorDesdeString(v);
       if (!v || typeof v !== "object") return null;
-      const nombre = String(v.nombre || v.nome || "").trim();
+      const nombre = _textoLimitado(v.nombre || v.nome, LIMITES.nome);
       if (!nombre) return null;
       return {
-        ...v,
-        id: v.id || Utils.id(),
+        ..._semChavesPerigosas(v),
+        id: _idSeguro(v.id),
         nombre,
-        foto: String(v.foto || "").trim(),
-        cargo: String(v.cargo || "").trim(),
-        metaMensual: Utils.redondear(Utils.parsearNumero(v.metaMensual) || 0),
+        foto: Utils.urlSegura(v.foto),
+        cargo: _textoLimitado(v.cargo, LIMITES.texto),
+        metaMensual: Utils.redondear(_numeroLimitado(v.metaMensual, 0, LIMITES.valorMax, 0)),
         comision: Math.min(100, Math.max(0, Utils.parsearNumero(v.comision) || 0)),
         arquivado: !!v.arquivado,
-        arquivadoEm: v.arquivadoEm || null,
+        arquivadoEm: Utils.normalizarFecha(v.arquivadoEm) || null,
       };
     })
     .filter(Boolean);
@@ -164,7 +189,7 @@ const State = {
 
   async _carregar() {
     const cfg = (await Store.carregarConfig()) || { metas: { diaria: 0, mensual: 0 } };
-    this.config = { ...cfg };
+    this.config = _semChavesPerigosas(cfg);
     if (!this.config.metas || typeof this.config.metas !== "object") this.config.metas = {};
     this.config.metas.diaria = Math.max(0, Utils.parsearNumero(this.config.metas.diaria) || 0);
     this.config.metas.mensual = Math.max(0, Utils.parsearNumero(this.config.metas.mensual) || 0);
